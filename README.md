@@ -46,7 +46,7 @@ Every volume:
 Copy or clone this directory into your agent's skills location, e.g.:
 
 ```bash
-git clone https://github.com/<owner>/repo-to-notebooks ~/.config/opencode/skills/repo-to-notebooks
+git clone https://github.com/ToadPresident/repo-to-notebooks ~/.config/opencode/skills/repo-to-notebooks
 # or for Claude Code: ~/.claude/skills/repo-to-notebooks
 ```
 
