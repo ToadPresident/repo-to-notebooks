@@ -112,3 +112,42 @@ def assert_no_glyph_warnings(fig):
     bad = [str(w.message) for w in caught
            if "Glyph" in str(w.message) or "findfont" in str(w.message)]
     assert not bad, f"Missing glyph / font fallback warnings: {bad}"
+
+
+# --- Venue figure-size bundles for paper export -----------------------------
+# Values verified against tueplots (MIT, https://github.com/pnkraemer/tueplots,
+# figsizes.py / fontsizes.py). Pure rcParams dicts — no dependency, no LaTeX.
+# NOTE: venue sizes target the final paper (captions may be 7–8 pt). For
+# notebook DISPLAY keep pub_style() (>=8 pt readability floor); apply
+# venue_style() only when exporting figures for the manuscript.
+_GOLDEN_RATIO = (5.0 ** 0.5 - 1.0) / 2.0
+VENUE_WIDTHS_IN = {
+    ("icml", "half"): 3.25, ("icml", "full"): 6.75,
+    ("aistats", "half"): 3.25, ("aistats", "full"): 6.75,
+    ("cvpr", "half"): 3.25, ("cvpr", "full"): 6.875,
+    ("aaai", "half"): 3.3, ("aaai", "full"): 6.975,
+    ("neurips", "single"): 5.5, ("iclr", "single"): 5.5,
+    ("eccv", "single"): 4.8, ("jmlr", "single"): 6.0, ("tmlr", "single"): 6.5,
+}
+VENUE_BASE_PT = {"icml": 9, "aistats": 10, "cvpr": 9, "aaai": 10,
+                 "neurips": 10, "iclr": 10, "eccv": 9, "jmlr": 10.95, "tmlr": 10}
+
+
+def venue_style(venue: str, column: str = "half", nrows: int = 1,
+                ncols: int = 1, smaller: int = 1) -> dict:
+    """tueplots-compatible paper-export bundle (figsize + font sizes).
+
+    smaller=1 matches tueplots defaults (base-1); use smaller=0 for the
+    venue's nominal base size. Merge via plt.rcParams.update(venue_style(...)).
+    """
+    width = VENUE_WIDTHS_IN[(venue, column)]
+    height = _GOLDEN_RATIO * (width / ncols) * nrows
+    base = VENUE_BASE_PT[venue] - smaller
+    return {
+        "figure.figsize": (width, height),
+        "figure.constrained_layout.use": True,
+        "savefig.pad_inches": 0.015,
+        "font.size": base, "axes.labelsize": base, "axes.titlesize": base,
+        "legend.fontsize": base - 2,
+        "xtick.labelsize": base - 2, "ytick.labelsize": base - 2,
+    }

@@ -120,6 +120,18 @@ assert abs(f1_new - frozen["f1"]) < 1e-9
 
 If a notebook ever receives a manual addition (review note, clarification), **sync it back into the builder first**, then regenerate. Otherwise the next rebuild silently loses it. Check for drift before rebuilding: compare existing notebook cells against a dry build.
 
+## Optional CI & maintenance tooling (industrialize the gates)
+
+The builder assertions are the core gate; these tools add continuous protection:
+
+- **nbmake** (`pytest --nbmake notebooks/`): executes every notebook top-to-bottom in CI; catches broken imports/dependency drift. Parallelize with `pytest-xdist -n=auto`.
+- **nbval** (`pytest --nbval-lax notebooks/`): re-runs and compares against saved outputs — the industrial version of drift assertions. Use `--nbval-lax` (errors only) by default; strict output comparison with a sanitize config for timestamps/floats; tag non-deterministic cells `nbval-skip`.
+- **testbook**: unit-test functions defined inside notebooks by injecting code into a running kernel — useful for slice-level checks without full execution.
+- **papermill**: tag a defaults cell `parameters`; execute with injected overrides for parameterized variants (e.g., per-cohort reports) without editing the notebook.
+- **jupytext**: pair `.ipynb` with `py:percent` for readable git diffs and code review (`jupytext --sync`); optional maintenance mode — the builder remains the source of truth for generated suites.
+- **nbdime / ReviewNB**: notebook-aware diffs for the independent review pass.
+- CI recipe: run builders on frozen inputs → `pytest --nbmake` → `--nbval-lax` on report-style volumes → `scripts/audit_notebook.py`. Keep long training out of CI notebooks (extract to modules).
+
 ## Regeneration & verification checklist
 
 - [ ] Builder runs from repo root with the intended environment; exit 0

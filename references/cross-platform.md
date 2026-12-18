@@ -54,6 +54,15 @@ DejaVu Sans                      # last resort (CJK will fail → quality gate f
 - Embed via `fig.savefig(BytesIO, format="png", dpi=200)` + `display(Image(...))` — backend-independent, uniform dpi.
 - Quality gate: `assert_no_glyph_warnings(fig)` before display; zero Glyph/findfont warnings in the whole run.
 
+## 4b. Venue style layer (optional, for paper export)
+
+When figures will also go into a manuscript, add a venue-size layer on top of the notebook display style:
+
+- **tueplots** (recommended): pure rcParams dictionaries, no internal state, no LaTeX dependency; bundles for NeurIPS/ICML/ICLR/CVPR/AAAI/ECCV/AISTATS/JMLR/TMLR. `assets/plot_style.py` embeds a verified subset (`venue_style(venue, column)`) so notebooks stay self-contained.
+- **SciencePlots**: `plt.style.use(['science', 'ieee'/'nature', 'no-latex'])` — the default style requires a LaTeX installation; use `no-latex` for portability. Its CJK support is deprecated — use **mplfonts** for CJK instead of relying on it.
+- **Display vs export discipline**: venue bundles target the paper (captions can be 7–8 pt); notebook DISPLAY keeps the ≥8 pt readability floor (`pub_style()`). Apply `venue_style()` only when exporting final paper figures, and say which style produced which artifact.
+- Complementary skill: `figures4papers` (`npx skills add chenliu-1996/figures4papers --skill scientific-figure-making`) for multi-panel house-style conventions and vector export.
+
 ## 5. Colab integration
 
 First code cell of every volume (before data/contract cells):

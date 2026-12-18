@@ -3,7 +3,7 @@ name: repo-to-notebooks
 description: "Use when turning a research or code repository into a suite of self-contained Jupyter notebooks: deciding how many notebooks to write, building an end-to-end overview that tells the repo's full story, enforcing academic rigor and readability, writing Chinese/English bilingual versions, and making every notebook run on macOS/Windows/Linux and Colab. Triggers: document repo methods as notebooks, polish or academicize research notebooks, build a notebook series from a codebase, translate notebooks into a bilingual suite, prepare notebooks for team sharing or Colab."
 license: MIT
 metadata:
-  version: "1.0.0"
+  version: "1.1.0"
 ---
 
 # Repo → Notebooks
@@ -151,7 +151,9 @@ Findings are fixed by the author, then re-checked by the reviewer until pass. Re
 - README: reading order, environment, **data-scope warning**, source-version note (bilingual if mode `both`).
 - Share bundle: all volumes (both locales if bilingual) + README + SHA256 manifest + upload instructions.
 - Channel: Google Drive (simplest), git-tracked path (GitHub-Colab badges), or public gist. Backfill Colab badges/links after upload (file IDs needed).
+- **Book/site option**: for a public documentation site or PDF, build the finalized volumes with **Jupyter Book** (notebook-native, citations/cross-refs/numbered equations) or **Quarto** (multi-language, Typst/LaTeX PDF, freeze/cache). The suite's saved outputs and assertions make these builds cheap; keep the builders as source of truth.
 - Keep originals backed up (with hashes) until the suite is accepted; keep the baseline and style contract for future maintenance.
+- Ecosystem composition (figure skills, paper-check skills, CI tooling, discovery indexes): `references/interop.md`.
 
 ---
 

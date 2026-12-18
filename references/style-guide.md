@@ -16,6 +16,8 @@ Conventions distilled from well-regarded deep-learning notebooks:
 | labml.ai annotated papers | comments map code lines to paper symbols; implementation ↔ claim one-to-one |
 | Karpathy makemore/nanoGPT | simplest→complex model evolution; each stage: motivation → math → implementation → metrics → comparison with previous stage |
 
+Further exemplars: Python Data Science Handbook (jakevdp), fast.ai course notebooks, distill.pub, marimo example gallery. Full ecosystem map (complementary skills, CI tooling, publishing engines): `interop.md`.
+
 Common narrative order: **problem definition → notation & assumptions → method (equations + code interleaved) → experimental setup → results → ablation/history → discussion & limitations → conclusion → references → reproducibility appendix**.
 
 ## 2. Per-volume skeleton

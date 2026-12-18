@@ -70,6 +70,10 @@ assets/
   plot_style.py               # embeddable publication-style helper
 ```
 
+## Positioning & related work
+
+This skill owns the **repo → verified suite** layer: decomposition, fact baseline, chain overview, bilingual parity, rigor gates, platform/Colab. It composes with single-notebook skills (e.g. `openai/skills@jupyter-notebook`), figure skills (`figures4papers`), academic suites (nature-skills, RE-paper-writing, phd-skills), and publishing engines (Jupyter Book, Quarto). Full map: `references/interop.md`.
+
 ## License
 
 MIT
