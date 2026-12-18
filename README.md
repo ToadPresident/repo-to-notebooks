@@ -1,0 +1,75 @@
+# repo-to-notebooks
+
+An agent skill that turns a research/code repository into a **suite of self-contained, rigorously verified, cross-platform Jupyter notebooks** — one thin end-to-end overview plus one volume per method module — ready for team sharing and Colab.
+
+Works with any SKILL.md-compatible agent (OpenCode, Claude Code, etc.), or follow it manually as a process checklist. Single-executor workflow: no multi-agent infrastructure required.
+
+## What it produces
+
+Every volume:
+
+- 📖 **opens with saved outputs** — readable without running anything;
+- 🔌 **re-runs offline** on macOS / Windows / Linux / Colab (source slices + data embedded);
+- 🎓 **academic narrative**: problem → formalization → code → experiments → ablation → limitations → real references → reproducibility appendix;
+- 🔢 **verified numbers**: recomputed from embedded data, cohort/tolerance/protocol-labeled, build-time assertions make drift fail loudly;
+- 🌏 **language modes**: `zh`, `en`, or `both` — bilingual pairs share one truth (code/data/numbers) with two native-register narratives, gated by AST/structure/numerical parity;
+- 🎨 **publication figures**: colorblind-safe palette, cross-platform CJK font chain, units, numbered captions, zero glyph warnings;
+- ☁️ **Colab-ready**: guarded setup cell, badge placeholders, minutes-long Run-All on CPU.
+
+## The workflow (7 gated phases)
+
+```
+0 Decomposition      → how many notebooks, one question each, materials discipline
+1 Fact baseline      → every fact with file:line evidence; numbers recomputed;
+                       library defaults ≠ research configs; tier matrix from metadata
+2 Style contract     → skeleton, register, notation, citation-integrity protocol
+3 Build volumes      → builder scripts: verbatim slices, embedded data, assertions
+4 Overview           → true end-to-end consumption, claims ≤ evidence scope
+5 Rigor review       → independent pass: numbers, claims, citations, equations, figures
+6 Platform + Colab   → static audit, CPU default + optional accelerator, font chain
+7 Package & publish  → README, hash manifest, Drive/GitHub/gist, badge backfill
+```
+
+## Hard rules (distilled from real failures)
+
+1. Claims must not exceed evidence scope (name the compared fields; arrows match real data flow).
+2. Code is truth; stale docstrings get prose errata, never silent slice edits.
+3. Citations verified against primary sources — plausible titles can be hallucinations.
+4. Library defaults ≠ research/experimental configs; label both calibers.
+5. Numbers from different sources/cohorts/tasks are never merged.
+6. Generated notebooks are never hand-edited; manual additions sync back to the builder.
+7. Backup before rewrite; every change rollback-able.
+8. Verification boundaries stated honestly (tested where, audited elsewhere).
+
+## Install
+
+Copy or clone this directory into your agent's skills location, e.g.:
+
+```bash
+git clone https://github.com/<owner>/repo-to-notebooks ~/.config/opencode/skills/repo-to-notebooks
+# or for Claude Code: ~/.claude/skills/repo-to-notebooks
+```
+
+The skill triggers on requests like "document our repo's methods as notebooks", "polish these research notebooks", "make a bilingual notebook series for Colab".
+
+## Contents
+
+```
+SKILL.md                      # entry point: 7 phases + hard rules
+references/
+  baseline-template.md        # fact-baseline structure and method rules
+  style-guide.md              # academic skeleton, register, citation protocol
+  builder-pattern.md          # builder skeleton, slice checks, assertions
+  overview-notebook.md        # chain-demo design and claim discipline
+  rigor-checklist.md          # independent review checklist
+  cross-platform.md           # platform audit, fonts, Colab, figure spec
+  bilingual.md                # zh/en pair construction and parity gates
+scripts/
+  audit_notebook.py           # generic auditor (errors/glyphs/platform patterns)
+assets/
+  plot_style.py               # embeddable publication-style helper
+```
+
+## License
+
+MIT
