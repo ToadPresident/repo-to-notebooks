@@ -1,0 +1,17 @@
+{
+  "files": {
+    "toyrepo/experiments/frozen_results.json": "f6836d10f1043b719409a7520f9cdb3488facb59434a7708c5f0d736e6aa55fd",
+    "toyrepo/experiments/frozen_signal.npz": "5d4371a2432198f331dc0e61129ff99a726d3bad8263327f7013a1ff76bb20d1",
+    "toyrepo/experiments/run_frozen.py": "ff3a8d5457782a4b139750c25f8e81f7d1b82556541d02f5baf58361fc028673",
+    "toyrepo/toyreg/__init__.py": "7018ad2cf435f61a62f7e1d3989739f82de9e59f88f8c660819d015a813f7772",
+    "toyrepo/toyreg/classify.py": "31b0e49f96c568f09a10b26b9476dd87f120e48c05ab2bc3fec104d555b42954",
+    "toyrepo/toyreg/config.py": "b6d06d87f78bb9c4d3f67c43a9af3560c8c3ea0d098f5f9000c8d66affcd1b5b",
+    "toyrepo/toyreg/denoise.py": "f8a9bfb5a131e5b8bbce0e5157878cdf1941e291de2e0420dd9d85f7919c15b2",
+    "toyrepo/toyreg/detect.py": "93cc244f012bbb1dc39d0028b6f551e7bc156acbaac3fb74f20378b95ffe1a48",
+    "toyrepo/toyreg/evaluate.py": "24d75f2228ac87340bd9b5c7613ff34530b2344059390695e609943fbae01604",
+    "toyrepo/toyreg/pipeline.py": "9ac8fe14a427d9d2fc41cb2dd84a85cba37d64e32315d67a6dcf48edf9e293ec",
+    "toyrepo/toyreg/signals.py": "a3eda7b1d227bd7eba08b865fa3a3ade854d3c5d692b466c63a80d3b78b1d4e2"
+  },
+  "generated_by": "examples/toyrepo/experiments/run_frozen.py",
+  "schema": "toyreg-manifest-v1"
+}

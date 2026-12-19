@@ -16,6 +16,20 @@ Every volume:
 - 🎨 **publication figures**: colorblind-safe palette, cross-platform CJK font chain, units, numbered captions, zero glyph warnings;
 - ☁️ **Colab-ready**: guarded setup cell, badge placeholders, minutes-long Run-All on CPU.
 
+## Example suite (fully anonymized)
+
+[`examples/`](examples/) is a complete worked example: a tiny synthetic signal-processing repo (`toyrepo`) turned into a 5-notebook suite by following the skill end-to-end — including the fact baseline, style contract, builder scripts, and **16 rounds of independent adversarial review** with reproducible mutation evidence. All data is synthetic; no real project information.
+
+| Volume | Topic | Open in Colab |
+|---|---|---|
+| 00 | End-to-end overview (chain demo + navigation) | [![Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/ToadPresident/repo-to-notebooks/blob/main/examples/notebooks/00_overview.ipynb) |
+| 01 (zh) | Denoising — 中文 | [![Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/ToadPresident/repo-to-notebooks/blob/main/examples/notebooks/01_denoise.zh.ipynb) |
+| 01 (en) | Denoising — English (bilingual pair) | [![Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/ToadPresident/repo-to-notebooks/blob/main/examples/notebooks/01_denoise.en.ipynb) |
+| 02 | Event detection | [![Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/ToadPresident/repo-to-notebooks/blob/main/examples/notebooks/02_detect.ipynb) |
+| 03 | Event classification | [![Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/ToadPresident/repo-to-notebooks/blob/main/examples/notebooks/03_classify.ipynb) |
+
+Reproduce locally: `python examples/builders/build_01_denoise.py` (then 02, 03, 00), and run `examples/check_parity.py`, `check_chain.py`, `check_anonymity.py`, `scripts/audit_notebook.py`. See [`examples/README.md`](examples/README.md) for the verification scope and honestly-declared known limitations.
+
 ## The workflow (7 gated phases)
 
 ```
@@ -68,6 +82,8 @@ scripts/
   audit_notebook.py           # generic auditor (errors/glyphs/platform patterns)
 assets/
   plot_style.py               # embeddable publication-style helper
+examples/                     # fully anonymized worked example (toyrepo → 5 notebooks)
+  toyrepo/  builders/  notebooks/  baseline.md  style-contract.md  check_*.py
 ```
 
 ## Positioning & related work

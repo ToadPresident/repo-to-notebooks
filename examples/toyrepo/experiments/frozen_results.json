@@ -1,0 +1,2408 @@
+{
+  "calibers": {
+    "experimental_ablation": {
+      "classify": {
+        "band_hz": [
+          5.0,
+          80.0
+        ],
+        "feature_half_window_s": 0.12,
+        "high_cutoff_hz": 30.0
+      },
+      "denoise": {
+        "experimental_cycle_spinning": true,
+        "ma_window": 5,
+        "method": "wavelet",
+        "savgol_polyorder": 3,
+        "savgol_window": 15,
+        "wavelet_level": 3,
+        "wavelet_scale": 0.5
+      },
+      "detect": {
+        "fixed_threshold": 0.9,
+        "mad_k": 1.5,
+        "min_distance_s": 0.25,
+        "mode": "adaptive",
+        "smooth_s": 0.05
+      }
+    },
+    "library_default": {
+      "classify": {
+        "band_hz": [
+          5.0,
+          80.0
+        ],
+        "feature_half_window_s": 0.1,
+        "high_cutoff_hz": 30.0
+      },
+      "denoise": {
+        "experimental_cycle_spinning": false,
+        "ma_window": 5,
+        "method": "moving_average",
+        "savgol_polyorder": 2,
+        "savgol_window": 11,
+        "wavelet_level": 3,
+        "wavelet_scale": 0.5
+      },
+      "detect": {
+        "fixed_threshold": 0.9,
+        "mad_k": 1.5,
+        "min_distance_s": 0.25,
+        "mode": "fixed",
+        "smooth_s": 0.05
+      }
+    },
+    "research": {
+      "classify": {
+        "band_hz": [
+          5.0,
+          80.0
+        ],
+        "feature_half_window_s": 0.12,
+        "high_cutoff_hz": 30.0
+      },
+      "denoise": {
+        "experimental_cycle_spinning": false,
+        "ma_window": 5,
+        "method": "savgol",
+        "savgol_polyorder": 3,
+        "savgol_window": 15,
+        "wavelet_level": 3,
+        "wavelet_scale": 0.5
+      },
+      "detect": {
+        "fixed_threshold": 0.9,
+        "mad_k": 1.5,
+        "min_distance_s": 0.25,
+        "mode": "adaptive",
+        "smooth_s": 0.05
+      }
+    }
+  },
+  "chain": {
+    "classify": {
+      "accuracy": 1.0,
+      "events": [
+        {
+          "detected_index": 0,
+          "error_s": 0.016000000000000014,
+          "features": [
+            1.8518549225921583,
+            20.74688796680498,
+            0.03560591302373858
+          ],
+          "pred_cls": "B",
+          "pred_label": 1,
+          "score": 8.188328663890418,
+          "time_s": 7.334,
+          "true_label": 1,
+          "truth_cls": "B",
+          "truth_index": 10,
+          "truth_time_s": 7.35,
+          "truth_window_index": 0
+        },
+        {
+          "detected_index": 1,
+          "error_s": 0.013999999999999346,
+          "features": [
+            1.743512817960131,
+            33.19502074688797,
+            0.6044024901069425
+          ],
+          "pred_cls": "A",
+          "pred_label": 0,
+          "score": -6.581508419538737,
+          "time_s": 8.264,
+          "true_label": 0,
+          "truth_cls": "A",
+          "truth_index": 11,
+          "truth_time_s": 8.25,
+          "truth_window_index": 1
+        }
+      ],
+      "features": [
+        [
+          1.8518549225921583,
+          20.74688796680498,
+          0.03560591302373858
+        ],
+        [
+          1.743512817960131,
+          33.19502074688797,
+          0.6044024901069425
+        ]
+      ],
+      "features_match_full_T2": true,
+      "lda_intercept": 12.257292664782737,
+      "lda_source": "tier T2 training split (event time < 6.0 s)",
+      "lda_weights": [
+        -5.036645629149781,
+        0.3113487936130621,
+        -33.74005711040643
+      ],
+      "n_events": 2,
+      "pred_labels": [
+        "B",
+        "A"
+      ],
+      "scores": [
+        8.188328663890418,
+        -6.581508419538737
+      ],
+      "times_s": [
+        7.334,
+        8.264
+      ],
+      "true_labels": [
+        "B",
+        "A"
+      ]
+    },
+    "denoise": {
+      "config": {
+        "experimental_cycle_spinning": false,
+        "ma_window": 5,
+        "method": "savgol",
+        "savgol_polyorder": 3,
+        "savgol_window": 15,
+        "wavelet_level": 3,
+        "wavelet_scale": 0.5
+      },
+      "denoised_sha256": "7a20de5f3df636a7b15d82a6cf98e8f46d9ffced2c390647eccc1d0aee8a9fe5",
+      "method": "savgol",
+      "snr_denoised_db": 6.252272470207696,
+      "snr_improvement_db": 7.9611836148434465,
+      "snr_noisy_db": -1.7089111446357517
+    },
+    "detect": {
+      "config": {
+        "fixed_threshold": 0.9,
+        "mad_k": 1.5,
+        "min_distance_s": 0.25,
+        "mode": "adaptive",
+        "smooth_s": 0.05
+      },
+      "detected_s": [
+        7.334,
+        8.264
+      ],
+      "errors_s": [
+        0.016000000000000014,
+        0.013999999999999346
+      ],
+      "f1": 1.0,
+      "fn": 0,
+      "fp": 0,
+      "matches_full_T2_in_window": true,
+      "n_detected": 2,
+      "n_truth": 2,
+      "precision": 1.0,
+      "recall": 1.0,
+      "threshold": 0.8046495139315446,
+      "threshold_source": "full-record tier T2 adaptive threshold",
+      "tier": "T2",
+      "tp": 2,
+      "truth_s": [
+        7.35,
+        8.25
+      ],
+      "window_local_threshold_diagnostic": {
+        "detected_s": [
+          7.334,
+          8.264,
+          8.693,
+          8.972
+        ],
+        "f1": 0.6666666666666666,
+        "fn": 0,
+        "fp": 2,
+        "n_detected": 4,
+        "note": "diagnostic only: median/MAD estimated on the 2 s excerpt instead of the full record; not used by the chain",
+        "threshold": 0.6294383038536604,
+        "tp": 2
+      }
+    },
+    "window": {
+      "clean_sha256": "9e48b979d285147a11da6733d12d6b6e2a3ea5a2aaa4bea1bdf282f56eece557",
+      "end_s": 9.0,
+      "i0": 7000,
+      "i1": 9000,
+      "n_samples": 2000,
+      "raw_sha256": "7fa736c2385f8a8968d80e033dc961cd1f7b59df0075c43fcd1f6b454687ed62",
+      "start_s": 7.0
+    }
+  },
+  "classify": {
+    "config": {
+      "band_hz": [
+        5.0,
+        80.0
+      ],
+      "feature_half_window_s": 0.12,
+      "high_cutoff_hz": 30.0
+    },
+    "feature_names": [
+      "peak_amplitude",
+      "dominant_frequency_hz",
+      "high_band_energy_ratio"
+    ],
+    "headline_tier": "T2",
+    "lda_model": {
+      "intercept": 12.257292664782737,
+      "source_tier": "T2",
+      "weights": [
+        -5.036645629149781,
+        0.3113487936130621,
+        -33.74005711040643
+      ]
+    },
+    "protocol": "conditional on each tier's detection output and one-to-one matching to ground truth within 0.10 s; train split = event centre time < 6.0 s, test split = event centre time >= 6.0 s",
+    "tier_datasets": {
+      "T0": [
+        {
+          "cls": "A",
+          "detected_index": 16,
+          "error_s": 0.0009999999999994458,
+          "features": [
+            2.936622395742232,
+            37.344398340248965,
+            0.928309203026669
+          ],
+          "label": 0,
+          "split": "test",
+          "time_s": 10.099,
+          "truth_index": 13
+        },
+        {
+          "cls": "A",
+          "detected_index": 3,
+          "error_s": 0.001000000000000112,
+          "features": [
+            2.272260706458164,
+            33.19502074688797,
+            0.7128173470720921
+          ],
+          "label": 0,
+          "split": "train",
+          "time_s": 1.849,
+          "truth_index": 2
+        },
+        {
+          "cls": "A",
+          "detected_index": 5,
+          "error_s": 0.0030000000000001137,
+          "features": [
+            2.4341475510119404,
+            37.344398340248965,
+            0.9441610960910821
+          ],
+          "label": 0,
+          "split": "train",
+          "time_s": 3.197,
+          "truth_index": 4
+        },
+        {
+          "cls": "A",
+          "detected_index": 11,
+          "error_s": 0.0030000000000001137,
+          "features": [
+            2.344504702871009,
+            29.045643153526974,
+            0.4476757402829963
+          ],
+          "label": 0,
+          "split": "test",
+          "time_s": 6.797,
+          "truth_index": 9
+        },
+        {
+          "cls": "A",
+          "detected_index": 18,
+          "error_s": 0.004000000000001336,
+          "features": [
+            2.9804540216887903,
+            29.045643153526974,
+            0.47978074270227566
+          ],
+          "label": 0,
+          "split": "test",
+          "time_s": 11.454,
+          "truth_index": 15
+        },
+        {
+          "cls": "B",
+          "detected_index": 8,
+          "error_s": 0.009999999999999787,
+          "features": [
+            2.7051762586871777,
+            24.89626556016598,
+            0.0468140708936534
+          ],
+          "label": 1,
+          "split": "train",
+          "time_s": 5.41,
+          "truth_index": 7
+        },
+        {
+          "cls": "A",
+          "detected_index": 7,
+          "error_s": 0.01100000000000012,
+          "features": [
+            3.1201727876149823,
+            33.19502074688797,
+            0.5235400884898672
+          ],
+          "label": 0,
+          "split": "train",
+          "time_s": 4.711,
+          "truth_index": 6
+        },
+        {
+          "cls": "B",
+          "detected_index": 2,
+          "error_s": 0.01200000000000001,
+          "features": [
+            2.687696135643522,
+            24.89626556016598,
+            0.06605650434462608
+          ],
+          "label": 1,
+          "split": "train",
+          "time_s": 1.112,
+          "truth_index": 1
+        },
+        {
+          "cls": "B",
+          "detected_index": 17,
+          "error_s": 0.012000000000000455,
+          "features": [
+            2.141799169262783,
+            20.74688796680498,
+            0.08146150711900985
+          ],
+          "label": 1,
+          "split": "test",
+          "time_s": 10.862,
+          "truth_index": 14
+        },
+        {
+          "cls": "A",
+          "detected_index": 13,
+          "error_s": 0.013999999999999346,
+          "features": [
+            2.4117857288850737,
+            33.19502074688797,
+            0.6155700682285745
+          ],
+          "label": 0,
+          "split": "test",
+          "time_s": 8.264,
+          "truth_index": 11
+        },
+        {
+          "cls": "B",
+          "detected_index": 12,
+          "error_s": 0.01499999999999968,
+          "features": [
+            2.2482433385590475,
+            20.74688796680498,
+            0.05383606708278093
+          ],
+          "label": 1,
+          "split": "test",
+          "time_s": 7.335,
+          "truth_index": 10
+        },
+        {
+          "cls": "A",
+          "detected_index": 1,
+          "error_s": 0.015999999999999903,
+          "features": [
+            2.4263200135961966,
+            29.045643153526974,
+            0.4548748092226239
+          ],
+          "label": 0,
+          "split": "train",
+          "time_s": 0.566,
+          "truth_index": 0
+        },
+        {
+          "cls": "B",
+          "detected_index": 10,
+          "error_s": 0.028999999999999915,
+          "features": [
+            2.37678364637143,
+            29.045643153526974,
+            0.1387868566434738
+          ],
+          "label": 1,
+          "split": "test",
+          "time_s": 6.279,
+          "truth_index": 8
+        },
+        {
+          "cls": "B",
+          "detected_index": 4,
+          "error_s": 0.03100000000000014,
+          "features": [
+            2.6390037069174737,
+            29.045643153526974,
+            0.14699975101000576
+          ],
+          "label": 1,
+          "split": "train",
+          "time_s": 2.531,
+          "truth_index": 3
+        },
+        {
+          "cls": "B",
+          "detected_index": 15,
+          "error_s": 0.032999999999999474,
+          "features": [
+            2.7154388143970447,
+            24.89626556016598,
+            0.019935563635538067
+          ],
+          "label": 1,
+          "split": "test",
+          "time_s": 9.583,
+          "truth_index": 12
+        },
+        {
+          "cls": "B",
+          "detected_index": 6,
+          "error_s": 0.0349999999999997,
+          "features": [
+            2.9336249915269166,
+            20.74688796680498,
+            0.040951138281034714
+          ],
+          "label": 1,
+          "split": "train",
+          "time_s": 3.985,
+          "truth_index": 5
+        }
+      ],
+      "T1": [
+        {
+          "cls": "A",
+          "detected_index": 4,
+          "error_s": 0.0,
+          "features": [
+            1.5498538999820812,
+            37.344398340248965,
+            0.938122482007189
+          ],
+          "label": 0,
+          "split": "train",
+          "time_s": 3.2,
+          "truth_index": 4
+        },
+        {
+          "cls": "A",
+          "detected_index": 13,
+          "error_s": 0.0,
+          "features": [
+            1.5132027197752933,
+            37.344398340248965,
+            0.9270478069958193
+          ],
+          "label": 0,
+          "split": "test",
+          "time_s": 10.1,
+          "truth_index": 13
+        },
+        {
+          "cls": "A",
+          "detected_index": 2,
+          "error_s": 0.0020000000000000018,
+          "features": [
+            1.495537438947901,
+            33.19502074688797,
+            0.7061805824445891
+          ],
+          "label": 0,
+          "split": "train",
+          "time_s": 1.848,
+          "truth_index": 2
+        },
+        {
+          "cls": "A",
+          "detected_index": 9,
+          "error_s": 0.004999999999999893,
+          "features": [
+            1.6150088312804716,
+            29.045643153526974,
+            0.4388346206488819
+          ],
+          "label": 0,
+          "split": "test",
+          "time_s": 6.795,
+          "truth_index": 9
+        },
+        {
+          "cls": "A",
+          "detected_index": 6,
+          "error_s": 0.009999999999999787,
+          "features": [
+            2.6669673927451236,
+            33.19502074688797,
+            0.512242308599411
+          ],
+          "label": 0,
+          "split": "train",
+          "time_s": 4.71,
+          "truth_index": 6
+        },
+        {
+          "cls": "A",
+          "detected_index": 14,
+          "error_s": 0.011000000000001009,
+          "features": [
+            1.8633267736628134,
+            29.045643153526974,
+            0.47511273890308015
+          ],
+          "label": 0,
+          "split": "test",
+          "time_s": 11.461,
+          "truth_index": 15
+        },
+        {
+          "cls": "B",
+          "detected_index": 1,
+          "error_s": 0.01200000000000001,
+          "features": [
+            1.754996053402126,
+            24.89626556016598,
+            0.05794776819665907
+          ],
+          "label": 1,
+          "split": "train",
+          "time_s": 1.112,
+          "truth_index": 1
+        },
+        {
+          "cls": "A",
+          "detected_index": 11,
+          "error_s": 0.013999999999999346,
+          "features": [
+            1.743512817960131,
+            33.19502074688797,
+            0.6044024901069425
+          ],
+          "label": 0,
+          "split": "test",
+          "time_s": 8.264,
+          "truth_index": 11
+        },
+        {
+          "cls": "A",
+          "detected_index": 0,
+          "error_s": 0.013999999999999901,
+          "features": [
+            1.5815167904493128,
+            29.045643153526974,
+            0.44226731644059525
+          ],
+          "label": 0,
+          "split": "train",
+          "time_s": 0.564,
+          "truth_index": 0
+        },
+        {
+          "cls": "B",
+          "detected_index": 10,
+          "error_s": 0.016000000000000014,
+          "features": [
+            1.8518549225921583,
+            20.74688796680498,
+            0.03560591302373858
+          ],
+          "label": 1,
+          "split": "test",
+          "time_s": 7.334,
+          "truth_index": 10
+        },
+        {
+          "cls": "B",
+          "detected_index": 3,
+          "error_s": 0.027000000000000135,
+          "features": [
+            1.5809643272201699,
+            29.045643153526974,
+            0.13521673368843806
+          ],
+          "label": 1,
+          "split": "train",
+          "time_s": 2.527,
+          "truth_index": 3
+        },
+        {
+          "cls": "B",
+          "detected_index": 8,
+          "error_s": 0.028999999999999915,
+          "features": [
+            1.9233042853146558,
+            29.045643153526974,
+            0.12098847867764827
+          ],
+          "label": 1,
+          "split": "test",
+          "time_s": 6.279,
+          "truth_index": 8
+        },
+        {
+          "cls": "B",
+          "detected_index": 12,
+          "error_s": 0.030999999999998806,
+          "features": [
+            1.7851951908854609,
+            24.89626556016598,
+            0.016747580888749638
+          ],
+          "label": 1,
+          "split": "test",
+          "time_s": 9.581,
+          "truth_index": 12
+        },
+        {
+          "cls": "B",
+          "detected_index": 5,
+          "error_s": 0.03699999999999992,
+          "features": [
+            2.166543705163631,
+            20.74688796680498,
+            0.030111286215185336
+          ],
+          "label": 1,
+          "split": "train",
+          "time_s": 3.987,
+          "truth_index": 5
+        },
+        {
+          "cls": "B",
+          "detected_index": 7,
+          "error_s": 0.05000000000000071,
+          "features": [
+            1.7111813408737446,
+            24.89626556016598,
+            0.06277639391558341
+          ],
+          "label": 1,
+          "split": "train",
+          "time_s": 5.35,
+          "truth_index": 7
+        }
+      ],
+      "T2": [
+        {
+          "cls": "A",
+          "detected_index": 4,
+          "error_s": 0.0,
+          "features": [
+            1.5498538999820812,
+            37.344398340248965,
+            0.938122482007189
+          ],
+          "label": 0,
+          "split": "train",
+          "time_s": 3.2,
+          "truth_index": 4
+        },
+        {
+          "cls": "A",
+          "detected_index": 13,
+          "error_s": 0.0,
+          "features": [
+            1.5132027197752933,
+            37.344398340248965,
+            0.9270478069958193
+          ],
+          "label": 0,
+          "split": "test",
+          "time_s": 10.1,
+          "truth_index": 13
+        },
+        {
+          "cls": "A",
+          "detected_index": 2,
+          "error_s": 0.0020000000000000018,
+          "features": [
+            1.495537438947901,
+            33.19502074688797,
+            0.7061805824445891
+          ],
+          "label": 0,
+          "split": "train",
+          "time_s": 1.848,
+          "truth_index": 2
+        },
+        {
+          "cls": "A",
+          "detected_index": 9,
+          "error_s": 0.004999999999999893,
+          "features": [
+            1.6150088312804716,
+            29.045643153526974,
+            0.4388346206488819
+          ],
+          "label": 0,
+          "split": "test",
+          "time_s": 6.795,
+          "truth_index": 9
+        },
+        {
+          "cls": "A",
+          "detected_index": 6,
+          "error_s": 0.009999999999999787,
+          "features": [
+            2.6669673927451236,
+            33.19502074688797,
+            0.512242308599411
+          ],
+          "label": 0,
+          "split": "train",
+          "time_s": 4.71,
+          "truth_index": 6
+        },
+        {
+          "cls": "A",
+          "detected_index": 15,
+          "error_s": 0.011000000000001009,
+          "features": [
+            1.8633267736628134,
+            29.045643153526974,
+            0.47511273890308015
+          ],
+          "label": 0,
+          "split": "test",
+          "time_s": 11.461,
+          "truth_index": 15
+        },
+        {
+          "cls": "B",
+          "detected_index": 1,
+          "error_s": 0.01200000000000001,
+          "features": [
+            1.754996053402126,
+            24.89626556016598,
+            0.05794776819665907
+          ],
+          "label": 1,
+          "split": "train",
+          "time_s": 1.112,
+          "truth_index": 1
+        },
+        {
+          "cls": "B",
+          "detected_index": 14,
+          "error_s": 0.012000000000000455,
+          "features": [
+            1.4676630730707183,
+            20.74688796680498,
+            0.0584617185654317
+          ],
+          "label": 1,
+          "split": "test",
+          "time_s": 10.862,
+          "truth_index": 14
+        },
+        {
+          "cls": "A",
+          "detected_index": 11,
+          "error_s": 0.013999999999999346,
+          "features": [
+            1.743512817960131,
+            33.19502074688797,
+            0.6044024901069425
+          ],
+          "label": 0,
+          "split": "test",
+          "time_s": 8.264,
+          "truth_index": 11
+        },
+        {
+          "cls": "A",
+          "detected_index": 0,
+          "error_s": 0.013999999999999901,
+          "features": [
+            1.5815167904493128,
+            29.045643153526974,
+            0.44226731644059525
+          ],
+          "label": 0,
+          "split": "train",
+          "time_s": 0.564,
+          "truth_index": 0
+        },
+        {
+          "cls": "B",
+          "detected_index": 10,
+          "error_s": 0.016000000000000014,
+          "features": [
+            1.8518549225921583,
+            20.74688796680498,
+            0.03560591302373858
+          ],
+          "label": 1,
+          "split": "test",
+          "time_s": 7.334,
+          "truth_index": 10
+        },
+        {
+          "cls": "B",
+          "detected_index": 3,
+          "error_s": 0.027000000000000135,
+          "features": [
+            1.5809643272201699,
+            29.045643153526974,
+            0.13521673368843806
+          ],
+          "label": 1,
+          "split": "train",
+          "time_s": 2.527,
+          "truth_index": 3
+        },
+        {
+          "cls": "B",
+          "detected_index": 8,
+          "error_s": 0.028999999999999915,
+          "features": [
+            1.9233042853146558,
+            29.045643153526974,
+            0.12098847867764827
+          ],
+          "label": 1,
+          "split": "test",
+          "time_s": 6.279,
+          "truth_index": 8
+        },
+        {
+          "cls": "B",
+          "detected_index": 12,
+          "error_s": 0.030999999999998806,
+          "features": [
+            1.7851951908854609,
+            24.89626556016598,
+            0.016747580888749638
+          ],
+          "label": 1,
+          "split": "test",
+          "time_s": 9.581,
+          "truth_index": 12
+        },
+        {
+          "cls": "B",
+          "detected_index": 5,
+          "error_s": 0.03699999999999992,
+          "features": [
+            2.166543705163631,
+            20.74688796680498,
+            0.030111286215185336
+          ],
+          "label": 1,
+          "split": "train",
+          "time_s": 3.987,
+          "truth_index": 5
+        },
+        {
+          "cls": "B",
+          "detected_index": 7,
+          "error_s": 0.05000000000000071,
+          "features": [
+            1.7111813408737446,
+            24.89626556016598,
+            0.06277639391558341
+          ],
+          "label": 1,
+          "split": "train",
+          "time_s": 5.35,
+          "truth_index": 7
+        }
+      ]
+    },
+    "tiers": {
+      "T0": {
+        "confusion_matrix": [
+          [
+            4,
+            0
+          ],
+          [
+            0,
+            4
+          ]
+        ],
+        "expected_detected_s": [
+          0.017,
+          0.566,
+          1.112,
+          1.849,
+          2.531,
+          3.197,
+          3.985,
+          4.711,
+          5.41,
+          5.966,
+          6.279,
+          6.797,
+          7.335,
+          8.264,
+          8.693,
+          9.583,
+          10.099,
+          10.862,
+          11.454
+        ],
+        "intercept": 13.190151624601866,
+        "majority_baseline_test_accuracy": 0.5,
+        "test_accuracy": 1.0,
+        "test_count": 8,
+        "test_labels": [
+          0,
+          0,
+          0,
+          1,
+          0,
+          1,
+          1,
+          1
+        ],
+        "test_predictions": [
+          0,
+          0,
+          0,
+          1,
+          0,
+          1,
+          1,
+          1
+        ],
+        "train_accuracy": 1.0,
+        "train_count": 8,
+        "train_labels": [
+          0,
+          0,
+          1,
+          0,
+          1,
+          0,
+          1,
+          1
+        ],
+        "train_predictions": [
+          0,
+          0,
+          1,
+          0,
+          1,
+          0,
+          1,
+          1
+        ],
+        "weights": [
+          -4.4125482235695594,
+          0.35568067706727663,
+          -32.19852385595117
+        ]
+      },
+      "T1": {
+        "confusion_matrix": [
+          [
+            4,
+            0
+          ],
+          [
+            0,
+            3
+          ]
+        ],
+        "expected_detected_s": [
+          0.564,
+          1.112,
+          1.848,
+          2.527,
+          3.2,
+          3.987,
+          4.71,
+          5.35,
+          6.279,
+          6.795,
+          7.334,
+          8.264,
+          9.581,
+          10.1,
+          11.461
+        ],
+        "intercept": 12.257292664782737,
+        "majority_baseline_test_accuracy": 0.5714285714285714,
+        "test_accuracy": 1.0,
+        "test_count": 7,
+        "test_labels": [
+          0,
+          0,
+          0,
+          0,
+          1,
+          1,
+          1
+        ],
+        "test_predictions": [
+          0,
+          0,
+          0,
+          0,
+          1,
+          1,
+          1
+        ],
+        "train_accuracy": 1.0,
+        "train_count": 8,
+        "train_labels": [
+          0,
+          0,
+          0,
+          1,
+          0,
+          1,
+          1,
+          1
+        ],
+        "train_predictions": [
+          0,
+          0,
+          0,
+          1,
+          0,
+          1,
+          1,
+          1
+        ],
+        "weights": [
+          -5.036645629149781,
+          0.3113487936130621,
+          -33.74005711040643
+        ]
+      },
+      "T2": {
+        "confusion_matrix": [
+          [
+            4,
+            0
+          ],
+          [
+            0,
+            4
+          ]
+        ],
+        "expected_detected_s": [
+          0.564,
+          1.112,
+          1.848,
+          2.527,
+          3.2,
+          3.987,
+          4.71,
+          5.35,
+          6.279,
+          6.795,
+          7.334,
+          8.264,
+          9.581,
+          10.1,
+          10.862,
+          11.461
+        ],
+        "intercept": 12.257292664782737,
+        "majority_baseline_test_accuracy": 0.5,
+        "test_accuracy": 1.0,
+        "test_count": 8,
+        "test_labels": [
+          0,
+          0,
+          0,
+          1,
+          0,
+          1,
+          1,
+          1
+        ],
+        "test_predictions": [
+          0,
+          0,
+          0,
+          1,
+          0,
+          1,
+          1,
+          1
+        ],
+        "train_accuracy": 1.0,
+        "train_count": 8,
+        "train_labels": [
+          0,
+          0,
+          0,
+          1,
+          0,
+          1,
+          1,
+          1
+        ],
+        "train_predictions": [
+          0,
+          0,
+          0,
+          1,
+          0,
+          1,
+          1,
+          1
+        ],
+        "weights": [
+          -5.036645629149781,
+          0.3113487936130621,
+          -33.74005711040643
+        ]
+      }
+    },
+    "train_feature_stats": {
+      "A": {
+        "count": 4,
+        "mean": [
+          1.8234688805311048,
+          33.19502074688797,
+          0.6497031723729461
+        ],
+        "std": [
+          0.48796381575939923,
+          2.9340530339690765,
+          0.19254903233595277
+        ]
+      },
+      "B": {
+        "count": 4,
+        "mean": [
+          1.8034213566649178,
+          24.89626556016598,
+          0.07151304550396646
+        ],
+        "std": [
+          0.21920207596978383,
+          2.934053033969078,
+          0.03883494363943221
+        ]
+      }
+    }
+  },
+  "denoise": {
+    "base_snr_db": -0.9343201508758152,
+    "full": {
+      "moving_average_default": {
+        "caliber": "library_default",
+        "denoised_sha256": "ecbd76d00746ca25578a3afbaadbdce37c16457d622d82f3cb964034421e16bf",
+        "label": "moving_average (library default, W=5)",
+        "params": {
+          "window": 5
+        },
+        "snr_denoised_db": 5.888125728632263,
+        "snr_improvement_db": 6.822445879508078
+      },
+      "savgol_default": {
+        "caliber": "library_default",
+        "denoised_sha256": "6838766a158f5991e6f90a6fc0deb46bc78f4b541eab687f0a291a0621a13ee0",
+        "label": "Savitzky-Golay (library default, W=11, p=2)",
+        "params": {
+          "polyorder": 2,
+          "window": 11
+        },
+        "snr_denoised_db": 5.715627274091869,
+        "snr_improvement_db": 6.649947424967683
+      },
+      "savgol_research": {
+        "caliber": "research",
+        "denoised_sha256": "15e93f4b55cfbde82b53ccbe7e6bcc5f5894262c97595ddee6b7b07c4b9a0a82",
+        "label": "Savitzky-Golay (research config, W=15, p=3)",
+        "params": {
+          "polyorder": 3,
+          "window": 15
+        },
+        "snr_denoised_db": 7.082523930709597,
+        "snr_improvement_db": 8.016844081585411
+      },
+      "wavelet_soft_cycle_spinning_experimental": {
+        "caliber": "experimental_opt_in",
+        "denoised_sha256": "1b0868b0f7ae94d51499976c37be6f0f29a93de95f80dd82f720a87508d4ac28",
+        "label": "Wavelet soft threshold + cycle spinning (opt-in experimental, L=3, c=0.5)",
+        "params": {
+          "experimental_cycle_spinning": true,
+          "level": 3,
+          "threshold_scale": 0.5
+        },
+        "snr_denoised_db": 8.904203836724232,
+        "snr_improvement_db": 9.838523987600048
+      },
+      "wavelet_soft_research": {
+        "caliber": "research",
+        "denoised_sha256": "3364590609fb5896a8e1ebedf7006f0c43a40345f9aa63265141c780207ee551",
+        "label": "Wavelet soft threshold (research config, L=3, c=0.5)",
+        "params": {
+          "level": 3,
+          "threshold_scale": 0.5
+        },
+        "snr_denoised_db": 6.245034405954381,
+        "snr_improvement_db": 7.179354556830196
+      }
+    }
+  },
+  "detect": {
+    "ablation_2x2": {
+      "denoised_adaptive": {
+        "detected_s": [
+          0.564,
+          1.112,
+          1.848,
+          2.527,
+          3.2,
+          3.987,
+          4.71,
+          5.35,
+          6.279,
+          6.795,
+          7.334,
+          8.264,
+          9.581,
+          10.1,
+          10.862,
+          11.461
+        ],
+        "detection": {
+          "f1": 1.0,
+          "fn": 0,
+          "fp": 0,
+          "n_detected": 16,
+          "n_truth": 16,
+          "pairs": [
+            [
+              4,
+              4,
+              0.0
+            ],
+            [
+              13,
+              13,
+              0.0
+            ],
+            [
+              2,
+              2,
+              0.0020000000000000018
+            ],
+            [
+              9,
+              9,
+              0.004999999999999893
+            ],
+            [
+              6,
+              6,
+              0.009999999999999787
+            ],
+            [
+              15,
+              15,
+              0.011000000000001009
+            ],
+            [
+              1,
+              1,
+              0.01200000000000001
+            ],
+            [
+              14,
+              14,
+              0.012000000000000455
+            ],
+            [
+              11,
+              11,
+              0.013999999999999346
+            ],
+            [
+              0,
+              0,
+              0.013999999999999901
+            ],
+            [
+              10,
+              10,
+              0.016000000000000014
+            ],
+            [
+              3,
+              3,
+              0.027000000000000135
+            ],
+            [
+              8,
+              8,
+              0.028999999999999915
+            ],
+            [
+              12,
+              12,
+              0.030999999999998806
+            ],
+            [
+              5,
+              5,
+              0.03699999999999992
+            ],
+            [
+              7,
+              7,
+              0.05000000000000071
+            ]
+          ],
+          "precision": 1.0,
+          "recall": 1.0,
+          "tp": 16
+        },
+        "frozen_tier": "T2",
+        "label": "research SavGol + adaptive threshold (tier T2)"
+      },
+      "denoised_fixed": {
+        "detected_s": [
+          0.564,
+          1.112,
+          1.848,
+          2.527,
+          3.2,
+          3.987,
+          4.71,
+          5.35,
+          6.279,
+          6.795,
+          7.334,
+          8.264,
+          9.581,
+          10.1,
+          11.461
+        ],
+        "detection": {
+          "f1": 0.967741935483871,
+          "fn": 1,
+          "fp": 0,
+          "n_detected": 15,
+          "n_truth": 16,
+          "pairs": [
+            [
+              4,
+              4,
+              0.0
+            ],
+            [
+              13,
+              13,
+              0.0
+            ],
+            [
+              2,
+              2,
+              0.0020000000000000018
+            ],
+            [
+              9,
+              9,
+              0.004999999999999893
+            ],
+            [
+              6,
+              6,
+              0.009999999999999787
+            ],
+            [
+              14,
+              15,
+              0.011000000000001009
+            ],
+            [
+              1,
+              1,
+              0.01200000000000001
+            ],
+            [
+              11,
+              11,
+              0.013999999999999346
+            ],
+            [
+              0,
+              0,
+              0.013999999999999901
+            ],
+            [
+              10,
+              10,
+              0.016000000000000014
+            ],
+            [
+              3,
+              3,
+              0.027000000000000135
+            ],
+            [
+              8,
+              8,
+              0.028999999999999915
+            ],
+            [
+              12,
+              12,
+              0.030999999999998806
+            ],
+            [
+              5,
+              5,
+              0.03699999999999992
+            ],
+            [
+              7,
+              7,
+              0.05000000000000071
+            ]
+          ],
+          "precision": 1.0,
+          "recall": 0.9375,
+          "tp": 15
+        },
+        "frozen_tier": "T1",
+        "label": "research SavGol + fixed threshold (tier T1)"
+      },
+      "raw_adaptive": {
+        "detected_s": [
+          0.017,
+          0.566,
+          1.112,
+          1.849,
+          2.531,
+          3.197,
+          3.985,
+          4.711,
+          5.41,
+          5.966,
+          6.279,
+          6.797,
+          7.335,
+          8.264,
+          9.583,
+          10.099,
+          10.862,
+          11.454
+        ],
+        "detection": {
+          "f1": 0.9411764705882353,
+          "fn": 0,
+          "fp": 2,
+          "n_detected": 18,
+          "n_truth": 16,
+          "pairs": [
+            [
+              15,
+              13,
+              0.0009999999999994458
+            ],
+            [
+              3,
+              2,
+              0.001000000000000112
+            ],
+            [
+              5,
+              4,
+              0.0030000000000001137
+            ],
+            [
+              11,
+              9,
+              0.0030000000000001137
+            ],
+            [
+              17,
+              15,
+              0.004000000000001336
+            ],
+            [
+              8,
+              7,
+              0.009999999999999787
+            ],
+            [
+              7,
+              6,
+              0.01100000000000012
+            ],
+            [
+              2,
+              1,
+              0.01200000000000001
+            ],
+            [
+              16,
+              14,
+              0.012000000000000455
+            ],
+            [
+              13,
+              11,
+              0.013999999999999346
+            ],
+            [
+              12,
+              10,
+              0.01499999999999968
+            ],
+            [
+              1,
+              0,
+              0.015999999999999903
+            ],
+            [
+              10,
+              8,
+              0.028999999999999915
+            ],
+            [
+              4,
+              3,
+              0.03100000000000014
+            ],
+            [
+              14,
+              12,
+              0.032999999999999474
+            ],
+            [
+              6,
+              5,
+              0.0349999999999997
+            ]
+          ],
+          "precision": 0.8888888888888888,
+          "recall": 1.0,
+          "tp": 16
+        },
+        "frozen_tier": null,
+        "label": "raw signal + adaptive threshold (controlled variant, not a frozen tier)",
+        "threshold": 0.9240818986698756
+      },
+      "raw_fixed": {
+        "detected_s": [
+          0.017,
+          0.566,
+          1.112,
+          1.849,
+          2.531,
+          3.197,
+          3.985,
+          4.711,
+          5.41,
+          5.966,
+          6.279,
+          6.797,
+          7.335,
+          8.264,
+          8.693,
+          9.583,
+          10.099,
+          10.862,
+          11.454
+        ],
+        "detection": {
+          "f1": 0.9142857142857143,
+          "fn": 0,
+          "fp": 3,
+          "n_detected": 19,
+          "n_truth": 16,
+          "pairs": [
+            [
+              16,
+              13,
+              0.0009999999999994458
+            ],
+            [
+              3,
+              2,
+              0.001000000000000112
+            ],
+            [
+              5,
+              4,
+              0.0030000000000001137
+            ],
+            [
+              11,
+              9,
+              0.0030000000000001137
+            ],
+            [
+              18,
+              15,
+              0.004000000000001336
+            ],
+            [
+              8,
+              7,
+              0.009999999999999787
+            ],
+            [
+              7,
+              6,
+              0.01100000000000012
+            ],
+            [
+              2,
+              1,
+              0.01200000000000001
+            ],
+            [
+              17,
+              14,
+              0.012000000000000455
+            ],
+            [
+              13,
+              11,
+              0.013999999999999346
+            ],
+            [
+              12,
+              10,
+              0.01499999999999968
+            ],
+            [
+              1,
+              0,
+              0.015999999999999903
+            ],
+            [
+              10,
+              8,
+              0.028999999999999915
+            ],
+            [
+              4,
+              3,
+              0.03100000000000014
+            ],
+            [
+              15,
+              12,
+              0.032999999999999474
+            ],
+            [
+              6,
+              5,
+              0.0349999999999997
+            ]
+          ],
+          "precision": 0.8421052631578947,
+          "recall": 1.0,
+          "tp": 16
+        },
+        "frozen_tier": "T0",
+        "label": "raw signal + fixed threshold (tier T0)"
+      }
+    },
+    "frontend_hash": {
+      "T0": "6558d5cb9788b02776f487f5bed2dad4e2a6424d2d6f20b81855ac30d1b19a41",
+      "T1": "15e93f4b55cfbde82b53ccbe7e6bcc5f5894262c97595ddee6b7b07c4b9a0a82",
+      "T1_equals_T2": true,
+      "T2": "15e93f4b55cfbde82b53ccbe7e6bcc5f5894262c97595ddee6b7b07c4b9a0a82"
+    },
+    "tiers": {
+      "T0": {
+        "denoised_sha256": "6558d5cb9788b02776f487f5bed2dad4e2a6424d2d6f20b81855ac30d1b19a41",
+        "detected_s": [
+          0.017,
+          0.566,
+          1.112,
+          1.849,
+          2.531,
+          3.197,
+          3.985,
+          4.711,
+          5.41,
+          5.966,
+          6.279,
+          6.797,
+          7.335,
+          8.264,
+          8.693,
+          9.583,
+          10.099,
+          10.862,
+          11.454
+        ],
+        "detection": {
+          "f1": 0.9142857142857143,
+          "fn": 0,
+          "fp": 3,
+          "n_detected": 19,
+          "n_truth": 16,
+          "pairs": [
+            [
+              16,
+              13,
+              0.0009999999999994458
+            ],
+            [
+              3,
+              2,
+              0.001000000000000112
+            ],
+            [
+              5,
+              4,
+              0.0030000000000001137
+            ],
+            [
+              11,
+              9,
+              0.0030000000000001137
+            ],
+            [
+              18,
+              15,
+              0.004000000000001336
+            ],
+            [
+              8,
+              7,
+              0.009999999999999787
+            ],
+            [
+              7,
+              6,
+              0.01100000000000012
+            ],
+            [
+              2,
+              1,
+              0.01200000000000001
+            ],
+            [
+              17,
+              14,
+              0.012000000000000455
+            ],
+            [
+              13,
+              11,
+              0.013999999999999346
+            ],
+            [
+              12,
+              10,
+              0.01499999999999968
+            ],
+            [
+              1,
+              0,
+              0.015999999999999903
+            ],
+            [
+              10,
+              8,
+              0.028999999999999915
+            ],
+            [
+              4,
+              3,
+              0.03100000000000014
+            ],
+            [
+              15,
+              12,
+              0.032999999999999474
+            ],
+            [
+              6,
+              5,
+              0.0349999999999997
+            ]
+          ],
+          "precision": 0.8421052631578947,
+          "recall": 1.0,
+          "tp": 16
+        },
+        "metadata": {
+          "denoise": {
+            "method": "none"
+          },
+          "description": "raw signal, fixed threshold",
+          "detect": {
+            "fixed_threshold": 0.9,
+            "min_distance_s": 0.25,
+            "mode": "fixed",
+            "smooth_s": 0.05
+          }
+        },
+        "threshold": 0.9
+      },
+      "T1": {
+        "denoised_sha256": "15e93f4b55cfbde82b53ccbe7e6bcc5f5894262c97595ddee6b7b07c4b9a0a82",
+        "detected_s": [
+          0.564,
+          1.112,
+          1.848,
+          2.527,
+          3.2,
+          3.987,
+          4.71,
+          5.35,
+          6.279,
+          6.795,
+          7.334,
+          8.264,
+          9.581,
+          10.1,
+          11.461
+        ],
+        "detection": {
+          "f1": 0.967741935483871,
+          "fn": 1,
+          "fp": 0,
+          "n_detected": 15,
+          "n_truth": 16,
+          "pairs": [
+            [
+              4,
+              4,
+              0.0
+            ],
+            [
+              13,
+              13,
+              0.0
+            ],
+            [
+              2,
+              2,
+              0.0020000000000000018
+            ],
+            [
+              9,
+              9,
+              0.004999999999999893
+            ],
+            [
+              6,
+              6,
+              0.009999999999999787
+            ],
+            [
+              14,
+              15,
+              0.011000000000001009
+            ],
+            [
+              1,
+              1,
+              0.01200000000000001
+            ],
+            [
+              11,
+              11,
+              0.013999999999999346
+            ],
+            [
+              0,
+              0,
+              0.013999999999999901
+            ],
+            [
+              10,
+              10,
+              0.016000000000000014
+            ],
+            [
+              3,
+              3,
+              0.027000000000000135
+            ],
+            [
+              8,
+              8,
+              0.028999999999999915
+            ],
+            [
+              12,
+              12,
+              0.030999999999998806
+            ],
+            [
+              5,
+              5,
+              0.03699999999999992
+            ],
+            [
+              7,
+              7,
+              0.05000000000000071
+            ]
+          ],
+          "precision": 1.0,
+          "recall": 0.9375,
+          "tp": 15
+        },
+        "metadata": {
+          "denoise": {
+            "method": "savgol",
+            "savgol_polyorder": 3,
+            "savgol_window": 15
+          },
+          "description": "research Savitzky-Golay denoising, fixed threshold",
+          "detect": {
+            "fixed_threshold": 0.9,
+            "min_distance_s": 0.25,
+            "mode": "fixed",
+            "smooth_s": 0.05
+          }
+        },
+        "threshold": 0.9
+      },
+      "T2": {
+        "denoised_sha256": "15e93f4b55cfbde82b53ccbe7e6bcc5f5894262c97595ddee6b7b07c4b9a0a82",
+        "detected_s": [
+          0.564,
+          1.112,
+          1.848,
+          2.527,
+          3.2,
+          3.987,
+          4.71,
+          5.35,
+          6.279,
+          6.795,
+          7.334,
+          8.264,
+          9.581,
+          10.1,
+          10.862,
+          11.461
+        ],
+        "detection": {
+          "f1": 1.0,
+          "fn": 0,
+          "fp": 0,
+          "n_detected": 16,
+          "n_truth": 16,
+          "pairs": [
+            [
+              4,
+              4,
+              0.0
+            ],
+            [
+              13,
+              13,
+              0.0
+            ],
+            [
+              2,
+              2,
+              0.0020000000000000018
+            ],
+            [
+              9,
+              9,
+              0.004999999999999893
+            ],
+            [
+              6,
+              6,
+              0.009999999999999787
+            ],
+            [
+              15,
+              15,
+              0.011000000000001009
+            ],
+            [
+              1,
+              1,
+              0.01200000000000001
+            ],
+            [
+              14,
+              14,
+              0.012000000000000455
+            ],
+            [
+              11,
+              11,
+              0.013999999999999346
+            ],
+            [
+              0,
+              0,
+              0.013999999999999901
+            ],
+            [
+              10,
+              10,
+              0.016000000000000014
+            ],
+            [
+              3,
+              3,
+              0.027000000000000135
+            ],
+            [
+              8,
+              8,
+              0.028999999999999915
+            ],
+            [
+              12,
+              12,
+              0.030999999999998806
+            ],
+            [
+              5,
+              5,
+              0.03699999999999992
+            ],
+            [
+              7,
+              7,
+              0.05000000000000071
+            ]
+          ],
+          "precision": 1.0,
+          "recall": 1.0,
+          "tp": 16
+        },
+        "metadata": {
+          "denoise": {
+            "method": "savgol",
+            "savgol_polyorder": 3,
+            "savgol_window": 15
+          },
+          "description": "research Savitzky-Golay denoising, adaptive threshold",
+          "detect": {
+            "mad_k": 1.5,
+            "min_distance_s": 0.25,
+            "mode": "adaptive",
+            "smooth_s": 0.05
+          }
+        },
+        "threshold": 0.8046495139315446
+      }
+    },
+    "tolerance_s": 0.1
+  },
+  "events": [
+    {
+      "amplitude": 1.4866606165242762,
+      "cls": "A",
+      "env_sigma_s": 0.034325470340669156,
+      "freq_hz": 31.64540882510653,
+      "split": "train",
+      "time_s": 0.55
+    },
+    {
+      "amplitude": 1.1923643210733805,
+      "cls": "B",
+      "env_sigma_s": 0.0928570775016883,
+      "freq_hz": 22.675882655868,
+      "split": "train",
+      "time_s": 1.1
+    },
+    {
+      "amplitude": 1.5299043530302472,
+      "cls": "A",
+      "env_sigma_s": 0.036480580145357856,
+      "freq_hz": 33.34829562554334,
+      "split": "train",
+      "time_s": 1.85
+    },
+    {
+      "amplitude": 1.2548826740314445,
+      "cls": "B",
+      "env_sigma_s": 0.08151947193368256,
+      "freq_hz": 27.67968543380997,
+      "split": "train",
+      "time_s": 2.5
+    },
+    {
+      "amplitude": 1.4987847599155146,
+      "cls": "A",
+      "env_sigma_s": 0.04095752685420883,
+      "freq_hz": 36.94090054789408,
+      "split": "train",
+      "time_s": 3.2
+    },
+    {
+      "amplitude": 1.2413573317444098,
+      "cls": "B",
+      "env_sigma_s": 0.08115463378434475,
+      "freq_hz": 22.145278351020213,
+      "split": "train",
+      "time_s": 3.95
+    },
+    {
+      "amplitude": 1.4611993891631967,
+      "cls": "A",
+      "env_sigma_s": 0.03552917306988754,
+      "freq_hz": 33.41627327483751,
+      "split": "train",
+      "time_s": 4.7
+    },
+    {
+      "amplitude": 1.2054860748012262,
+      "cls": "B",
+      "env_sigma_s": 0.08436591857442748,
+      "freq_hz": 25.65150860001634,
+      "split": "train",
+      "time_s": 5.4
+    },
+    {
+      "amplitude": 1.1835596641977393,
+      "cls": "B",
+      "env_sigma_s": 0.0814810875347775,
+      "freq_hz": 27.78813025424714,
+      "split": "test",
+      "time_s": 6.25
+    },
+    {
+      "amplitude": 1.4809693006517204,
+      "cls": "A",
+      "env_sigma_s": 0.03858387143429339,
+      "freq_hz": 30.667401968573383,
+      "split": "test",
+      "time_s": 6.8
+    },
+    {
+      "amplitude": 1.2284612754700484,
+      "cls": "B",
+      "env_sigma_s": 0.0847567826761264,
+      "freq_hz": 22.383561541983457,
+      "split": "test",
+      "time_s": 7.35
+    },
+    {
+      "amplitude": 1.414430127840463,
+      "cls": "A",
+      "env_sigma_s": 0.037260312020599824,
+      "freq_hz": 33.505991214295534,
+      "split": "test",
+      "time_s": 8.25
+    },
+    {
+      "amplitude": 1.2641253830490538,
+      "cls": "B",
+      "env_sigma_s": 0.08191211174945322,
+      "freq_hz": 24.904805731153125,
+      "split": "test",
+      "time_s": 9.55
+    },
+    {
+      "amplitude": 1.4712107536551342,
+      "cls": "A",
+      "env_sigma_s": 0.03684626738107818,
+      "freq_hz": 36.46499449155365,
+      "split": "test",
+      "time_s": 10.1
+    },
+    {
+      "amplitude": 1.1536133590954891,
+      "cls": "B",
+      "env_sigma_s": 0.08836777636538012,
+      "freq_hz": 22.531218797335693,
+      "split": "test",
+      "time_s": 10.85
+    },
+    {
+      "amplitude": 1.4932947603539295,
+      "cls": "A",
+      "env_sigma_s": 0.03941147150049533,
+      "freq_hz": 31.156830104193666,
+      "split": "test",
+      "time_s": 11.45
+    }
+  ],
+  "generated_by": "examples/toyrepo/experiments/run_frozen.py",
+  "metadata_diff": {
+    "T0_to_T1": [
+      {
+        "from": "none",
+        "path": "denoise.method",
+        "to": "savgol"
+      },
+      {
+        "from": null,
+        "path": "denoise.savgol_polyorder",
+        "to": 3
+      },
+      {
+        "from": null,
+        "path": "denoise.savgol_window",
+        "to": 15
+      },
+      {
+        "from": "raw signal, fixed threshold",
+        "path": "description",
+        "to": "research Savitzky-Golay denoising, fixed threshold"
+      }
+    ],
+    "T0_to_T2": [
+      {
+        "from": "none",
+        "path": "denoise.method",
+        "to": "savgol"
+      },
+      {
+        "from": null,
+        "path": "denoise.savgol_polyorder",
+        "to": 3
+      },
+      {
+        "from": null,
+        "path": "denoise.savgol_window",
+        "to": 15
+      },
+      {
+        "from": "raw signal, fixed threshold",
+        "path": "description",
+        "to": "research Savitzky-Golay denoising, adaptive threshold"
+      },
+      {
+        "from": 0.9,
+        "path": "detect.fixed_threshold",
+        "to": null
+      },
+      {
+        "from": null,
+        "path": "detect.mad_k",
+        "to": 1.5
+      },
+      {
+        "from": "fixed",
+        "path": "detect.mode",
+        "to": "adaptive"
+      }
+    ],
+    "T1_to_T2": [
+      {
+        "from": "research Savitzky-Golay denoising, fixed threshold",
+        "path": "description",
+        "to": "research Savitzky-Golay denoising, adaptive threshold"
+      },
+      {
+        "from": 0.9,
+        "path": "detect.fixed_threshold",
+        "to": null
+      },
+      {
+        "from": null,
+        "path": "detect.mad_k",
+        "to": 1.5
+      },
+      {
+        "from": "fixed",
+        "path": "detect.mode",
+        "to": "adaptive"
+      }
+    ]
+  },
+  "schema": "toyreg-frozen-v1",
+  "signal": {
+    "baseline_tones": [
+      [
+        4.0,
+        0.35
+      ],
+      [
+        7.0,
+        0.25
+      ],
+      [
+        11.0,
+        0.2
+      ],
+      [
+        14.0,
+        0.15
+      ]
+    ],
+    "chain_window": {
+      "clean_sha256": "9e48b979d285147a11da6733d12d6b6e2a3ea5a2aaa4bea1bdf282f56eece557",
+      "end_s": 9.0,
+      "i0": 7000,
+      "i1": 9000,
+      "n_samples": 2000,
+      "raw_sha256": "7fa736c2385f8a8968d80e033dc961cd1f7b59df0075c43fcd1f6b454687ed62",
+      "start_s": 7.0
+    },
+    "clean_sha256": "ab14f6a7b7e3c8966cde3ad1f0e3e97432c8b8f0e085210620c3389a8dc66aac",
+    "duration_s": 12.0,
+    "fs_hz": 1000.0,
+    "n_events": 16,
+    "n_samples": 12000,
+    "n_test_events": 8,
+    "n_train_events": 8,
+    "noise_sigma": 0.55,
+    "noisy_sha256": "6558d5cb9788b02776f487f5bed2dad4e2a6424d2d6f20b81855ac30d1b19a41",
+    "seed": 20261219,
+    "snr_noisy_full_db": -0.9343201508758152,
+    "tolerance_s": 0.1,
+    "train_end_s": 6.0
+  },
+  "signal_npz_sha256": "5d4371a2432198f331dc0e61129ff99a726d3bad8263327f7013a1ff76bb20d1",
+  "tier_metadata": {
+    "T0": {
+      "denoise": {
+        "method": "none"
+      },
+      "description": "raw signal, fixed threshold",
+      "detect": {
+        "fixed_threshold": 0.9,
+        "min_distance_s": 0.25,
+        "mode": "fixed",
+        "smooth_s": 0.05
+      }
+    },
+    "T1": {
+      "denoise": {
+        "method": "savgol",
+        "savgol_polyorder": 3,
+        "savgol_window": 15
+      },
+      "description": "research Savitzky-Golay denoising, fixed threshold",
+      "detect": {
+        "fixed_threshold": 0.9,
+        "min_distance_s": 0.25,
+        "mode": "fixed",
+        "smooth_s": 0.05
+      }
+    },
+    "T2": {
+      "denoise": {
+        "method": "savgol",
+        "savgol_polyorder": 3,
+        "savgol_window": 15
+      },
+      "description": "research Savitzky-Golay denoising, adaptive threshold",
+      "detect": {
+        "mad_k": 1.5,
+        "min_distance_s": 0.25,
+        "mode": "adaptive",
+        "smooth_s": 0.05
+      }
+    }
+  }
+}
