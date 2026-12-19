@@ -3,7 +3,7 @@ name: repo-to-notebooks
 description: "Use when turning a research or code repository into a suite of self-contained Jupyter notebooks: deciding how many notebooks to write, building an end-to-end overview that tells the repo's full story, enforcing academic rigor and readability, writing Chinese/English bilingual versions, and making every notebook run on macOS/Windows/Linux and Colab. Triggers: document repo methods as notebooks, polish or academicize research notebooks, build a notebook series from a codebase, translate notebooks into a bilingual suite, prepare notebooks for team sharing or Colab."
 license: MIT
 metadata:
-  version: "1.1.0"
+  version: "1.2.0"
 ---
 
 # Repo → Notebooks
@@ -31,7 +31,7 @@ Turn a repository's methods into a **suite of self-contained, verified, cross-pl
 | 2 Style contract | `style-guide.md` | skeleton, register, notation, citation rules fixed **before** writing |
 | 3 Build volumes | builders + notebooks | build-time assertions pass; slices verbatim or logic-equal |
 | 4 Overview | `00` volume | chain truly consumes upstream outputs; claims ≤ evidence |
-| 5 Rigor review | review report | **independent pass**: numbers, claims, citations, figures |
+| 5 Rigor review | review report | **independent pass**: numbers, claims, citations, figures; finite battery, ≤3 rounds, light effort |
 | 6 Platform + Colab | audit report | static audit 0 hits; full re-run green; boundaries stated |
 | 7 Package | share bundle | README + hash manifest + publishing channel |
 
@@ -129,7 +129,17 @@ A separate pass (fresh context / another person / another session) audits:
 5. **Figures**: render and inspect (overlaps, font sizes, caption/color mismatches).
 6. **Regression**: after fixes, rebuild and re-verify all key numbers.
 
-Findings are fixed by the author, then re-checked by the reviewer until pass. Record the verdict. In bilingual mode, each version is reviewed by a reviewer competent in that language, plus the cross-locale parity gates.
+Findings are fixed by the author, then re-checked by the reviewer. In bilingual mode, each version is reviewed by a reviewer competent in that language, plus the cross-locale parity gates.
+
+**Bounded review — mandatory stopping discipline (a real cost lesson):**
+
+- **Define a finite acceptance battery BEFORE reviewing.** "Done" = passes a fixed, enumerated set of checks/mutations agreed up front — NOT "the reviewer can no longer find anything new." Open-ended review against an unbounded space (e.g. arbitrary natural-language/encoding robustness) never terminates.
+- **Hard cap: at most 3 review rounds.** Round 1 finds issues; round 2 verifies fixes + regression; round 3 is a final confirmation only. If round 3 still raises *new* items beyond the acceptance battery, STOP — do not open round 4.
+- **Use a light review effort, not maximum/persistent reasoning.** Review is bounded check-list verification, not open-ended research; heavy reasoning modes multiply cost without improving a finite battery. Reserve deep reasoning for genuinely hard derivation/debugging, not routine audit.
+- **Triage findings into two classes:** (a) **core correctness** — wrong numbers, privacy leaks, broken execution, claims contradicted by evidence → MUST fix; (b) **declared-scope edges** — exotic inputs outside the agreed acceptance battery → record as honest known limitations, do NOT chase.
+- **Write claims from verified scope, not aspiration.** State coverage that matches what the battery actually verifies; never write a broad claim and then chase the implementation to match it. When stopping with class-(b) edges open, narrow the README claims to the verified scope and list the limitations explicitly.
+
+Record the verdict and the acceptance battery. Diminishing returns are real: rounds spent on increasingly exotic edges past the battery burn cost for near-zero value.
 
 → Full checklist: `references/rigor-checklist.md`
 
@@ -167,6 +177,7 @@ Findings are fixed by the author, then re-checked by the reviewer until pass. Re
 6. **Generated notebooks are never hand-edited.** Manual additions sync back to the builder first; build-time assertions make drift fail loudly.
 7. **Backup before rewrite.** Keep originals + hashes until acceptance; every rewrite must be rollback-able.
 8. **Honest verification boundaries.** State what was actually tested (OS/runtime) and what is guaranteed only by static audit + portable patterns.
+9. **Bounded review.** Finite acceptance battery defined up front; ≤3 review rounds; light review effort (not max/persistent reasoning). Core-correctness findings must be fixed; declared-scope edges are documented as limitations, not chased. Write claims from verified scope, never aspiration. Open-ended review against an unbounded space never terminates and burns cost for near-zero marginal value.
 
 ## Adaptation knobs
 

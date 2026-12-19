@@ -54,6 +54,7 @@ Reproduce locally: `python examples/builders/build_01_denoise.py` (then 02, 03, 
 6. Generated notebooks are never hand-edited; manual additions sync back to the builder.
 7. Backup before rewrite; every change rollback-able.
 8. Verification boundaries stated honestly (tested where, audited elsewhere).
+9. Bounded review: finite acceptance battery up front, ≤3 review rounds, light review effort (not max/persistent). Fix core-correctness findings; document declared-scope edges as limitations rather than chasing them. Claims come from verified scope, not aspiration.
 
 ## Install
 
