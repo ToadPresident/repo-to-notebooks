@@ -83,6 +83,16 @@ URL; runs are offline otherwise (no network or external files).
 
 ## Verification
 
+From the repository root, run `python scripts/check_examples.py` with `nbformat`
+installed. It checks for all five named notebooks, audits the saved cells and
+outputs, and runs the three checks below. A missing notebook or a failed check
+returns a nonzero status. It leaves the notebook files untouched and uses the
+existing anonymity settings. With no local word list or environment override,
+the privacy scan runs its generic checks only.
+
+Run `python -m unittest discover -s tests -v` for the audit regression tests.
+For individual diagnostics, use the following commands.
+
 ```bash
 python scripts/audit_notebook.py examples/notebooks/*.ipynb
 python examples/check_parity.py

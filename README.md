@@ -28,7 +28,7 @@ Every volume:
 | 02 | Event detection | [![Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/ToadPresident/repo-to-notebooks/blob/main/examples/notebooks/02_detect.ipynb) |
 | 03 | Event classification | [![Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/ToadPresident/repo-to-notebooks/blob/main/examples/notebooks/03_classify.ipynb) |
 
-Reproduce locally: `python examples/builders/build_01_denoise.py` (then 02, 03, 00), and run `examples/check_parity.py`, `check_chain.py`, `check_anonymity.py`, `scripts/audit_notebook.py`. See [`examples/README.md`](examples/README.md) for the verification scope and honestly-declared known limitations.
+Run `python scripts/check_examples.py` with `nbformat` installed to audit the five saved notebooks and check bilingual parity, cross-volume consistency and anonymity. The command reads saved outputs without running cells. See [the example guide](examples/README.md#regenerating-the-suite) for the separate rebuild procedure and [the platform guide](references/cross-platform.md#1-static-platform-audit-every-code-cell--builder) for static audit limits.
 
 ## The workflow (7 gated phases)
 
@@ -81,6 +81,7 @@ references/
   bilingual.md                # zh/en pair construction and parity gates
 scripts/
   audit_notebook.py           # generic auditor (errors/glyphs/platform patterns)
+  check_examples.py           # saved notebook audits and three example checks
 assets/
   plot_style.py               # embeddable publication-style helper
 examples/                     # fully anonymized worked example (toyrepo → 5 notebooks)

@@ -9,7 +9,7 @@ Goal: every volume runs top-to-bottom on **macOS / Windows (incl. CUDA) / Linux 
 | POSIX-only imports: `fcntl, pwd, grp, resource, termios, tty, posix` | absent on Windows |
 | Shell magics: lines starting `!`, `%%bash`, `%%sh` | not portable, often network/install side effects |
 | `os.fork`, `multiprocessing` fork usage | Windows uses spawn; fork semantics break |
-| `subprocess` / `os.system` | allowed ONLY inside the Colab guard cell |
+| `subprocess` / `os.system` | each call must be in a branch that requires Colab |
 | Hardcoded absolute paths (`/Users/…`, `/home/…`, `C:\…`) | machine-specific; embed data instead |
 | Device hardcoding: `.cuda(`, `device="cuda"/"mps"` literals | CPU default must work everywhere |
 | `open()` / `read_text()` without `encoding="utf-8"` | Windows defaults to GBK/cp1252 → corrupts UTF-8 sources |
@@ -18,6 +18,19 @@ Goal: every volume runs top-to-bottom on **macOS / Windows (incl. CUDA) / Linux 
 | `matplotlib.use("Agg")` in notebooks | breaks inline backend; Agg only for headless tests |
 
 Run `scripts/audit_notebook.py <notebooks…>`; fix all hits before delivery. Builders need the encoding fixes too (maintainer-side portability).
+
+The process-call audit parses each Python cell with `ast` and follows direct
+`subprocess.*` and `os.system` calls. Use `if "google.colab" in sys.modules:`
+as in §5 below. A comment, string or unrelated branch mentioning Colab gives
+no exemption. A condition such as `if "google.colab" in sys.modules or debug:`
+can run locally and fails the check. Python parse errors and ambiguous wildcard
+imports from these modules also fail.
+
+The audit follows import aliases and simple assignments in saved cell order,
+merges possible aliases after an `if`, and resets the guard between cells.
+It can conservatively flag an alias with multiple possible values. Inspect
+dynamic imports, `getattr`, wrappers, loops, runtime rebinding and out-of-order
+execution separately. Static checks provide no runtime isolation.
 
 ## 2. Device & numerical reproducibility
 
