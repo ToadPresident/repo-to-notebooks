@@ -47,7 +47,7 @@ Suites worth reading (borrow patterns, cite in your style contract):
 | Parameterized runs | papermill | `parameters` cell tag |
 | Git-friendly diffs | jupytext, nbdime, ReviewNB | pairing optional; builder stays truth |
 | Venue figure sizes | tueplots (embedded subset in assets/plot_style.py), SciencePlots | no-latex caveat; mplfonts for CJK |
-| Book/PDF publishing | Jupyter Book, Quarto | see SKILL.md Phase 7 |
+| Book/PDF publishing | Jupyter Book, Quarto | see [suite workflow](suite.md), Phase 7 |
 
 ## Exemplar notebooks (study, don't copy blindly)
 

@@ -1,0 +1,235 @@
+#!/usr/bin/env python3
+"""Verify trusted notebooks in fresh kernels. Optionally package only the verified bytes."""
+
+from __future__ import annotations
+
+import argparse
+import os
+import re
+import sys
+import tempfile
+import zipfile
+from hashlib import sha256
+from pathlib import Path, PurePosixPath, PureWindowsPath
+
+import nbformat
+
+if __package__:
+    from .audit_notebook import audit_book
+    from .claims import check_claims
+    from .notebook_checks import (
+        check_pair,
+        compare_outputs,
+        execute_clean,
+        timing_pattern,
+    )
+else:
+    from audit_notebook import audit_book
+    from claims import check_claims
+    from notebook_checks import (
+        check_pair,
+        compare_outputs,
+        execute_clean,
+        timing_pattern,
+    )
+
+
+def snapshot(root, files, manifest=None):
+    """Read the complete input set before starting any kernel."""
+    root = root.absolute()
+    wanted = {}
+    if manifest:
+        if files:
+            raise ValueError("use either a manifest or a fresh list of files")
+        for line in manifest.read_text(encoding="utf-8").splitlines():
+            match = re.fullmatch(r"([a-f0-9]{64})  (.+)", line)
+            if not match or match[2] in wanted:
+                raise ValueError(f"invalid or duplicate checksum entry: {line!r}")
+            wanted[match[2]] = match[1]
+        files = [root / name for name in wanted]
+    entries = {}
+    seen = {"sha256sums"}
+    for path in files:
+        path = Path(path)
+        name = path.absolute().relative_to(root).as_posix()
+        if (
+            not path.resolve().is_relative_to(root.resolve())
+            or ".." in PurePosixPath(name).parts
+            or PureWindowsPath(name).drive
+            or "\\" in name
+            or "\n" in name
+            or "\r" in name
+            or name.casefold() in seen
+            or name.lower().endswith(".zip")
+        ):
+            raise ValueError(f"unsafe, duplicate or reserved entry: {name!r}")
+        seen.add(name.casefold())
+        data = path.read_bytes()
+        if manifest and sha256(data).hexdigest() != wanted.get(name):
+            raise ValueError(f"checksum mismatch: {name}")
+        entries[name] = data
+    if not any(name.lower().endswith(".ipynb") for name in entries):
+        raise ValueError("no notebooks selected")
+    return entries
+
+
+def _write_bundle(entries, dest):
+    """Publish a new ZIP atomically, never replace an accepted bundle."""
+    sums = "".join(
+        f"{sha256(raw).hexdigest()}  {name}\n" for name, raw in sorted(entries.items())
+    )
+    with tempfile.TemporaryDirectory(dir=dest.parent) as tmp:
+        archive = Path(tmp) / "verified.zip"
+        with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED) as z:
+            for name, raw in entries.items():
+                z.writestr(name, raw)
+            z.writestr("SHA256SUMS", sums)
+        with zipfile.ZipFile(archive) as z:
+            if z.read("SHA256SUMS") != sums.encode() or any(
+                z.read(k) != v for k, v in entries.items()
+            ):
+                raise ValueError("archive readback failed")
+        os.link(archive, dest)
+
+
+def verify(
+    entries,
+    *,
+    bundle=None,
+    timeout=600,
+    cold=False,
+    timing=None,
+    strict_images=False,
+    require_claims=False,
+    allow_unbound=False,
+):
+    if bundle and bundle.exists():
+        raise FileExistsError(f"refusing to replace {bundle}")
+    books = {}
+    for name, raw in entries.items():
+        if name.lower().endswith(".ipynb"):
+            book = nbformat.reads(raw.decode("utf-8"), as_version=4)
+            if not audit_book(book, name):
+                raise ValueError(
+                    f"{name}: static FAIL | replay NOT RUN | comparison NOT RUN"
+                )
+            books[name] = book
+    if not books:
+        raise ValueError("no notebooks selected")
+    for name, book in books.items():
+        if name.endswith(".zh.ipynb"):
+            other = name[: -len(".zh.ipynb")] + ".en.ipynb"
+            if other in books:
+                check_pair(book, books[other])
+                print(f"{name}: bilingual code PASS")
+    for name, book in books.items():
+        try:
+            fresh = execute_clean(book, timeout=timeout, cold=cold)
+            if not audit_book(fresh, name + " (replayed)"):
+                raise ValueError("replayed output failed audit")
+        except Exception as exc:
+            raise ValueError(
+                f"{name}: replay FAIL | comparison NOT RUN\n{str(exc)[-1200:]}"
+            ) from exc
+        try:
+            compare_outputs(
+                book, fresh, timing=timing, strict_images=strict_images or bool(bundle)
+            )
+            required = require_claims or (bool(bundle) and not allow_unbound)
+            bound = check_claims(fresh, required=required)
+            if bound:
+                print(f"{name}: {len(bound)} bound Markdown cell(s) PASS")
+            else:
+                print(
+                    f"{name}: unbound Markdown NOT CHECKED (execution and outputs only)"
+                )
+        except ValueError as exc:
+            raise ValueError(f"{name}: replay PASS | comparison FAIL | {exc}") from exc
+        print(f"{name}: replay PASS | comparison PASS", flush=True)
+    if bundle:
+        _write_bundle(entries, bundle)
+        print(f"Bundled {len(entries)} checked files: {bundle}")
+
+
+def main():
+    cli = argparse.ArgumentParser(description=__doc__)
+    cli.add_argument(
+        "files", nargs="*", type=Path, help="notebooks and explicit companion files"
+    )
+    cli.add_argument(
+        "--root",
+        type=Path,
+        help="archive root (default: manifest directory or common parent)",
+    )
+    cli.add_argument(
+        "--manifest", type=Path, help="existing SHA256SUMS, checked before execution"
+    )
+    cli.add_argument(
+        "--bundle", type=Path, help="new ZIP path, never overwritten (strict images)"
+    )
+    cli.add_argument(
+        "--timeout", type=int, default=600, help="positive per-cell seconds"
+    )
+    cli.add_argument(
+        "--cold", action="store_true", help="fresh Matplotlib cache per notebook"
+    )
+    cli.add_argument(
+        "--strict-images", action="store_true", help="also compare PNG/JPEG bytes"
+    )
+    cli.add_argument(
+        "--timing-line", help="one exact stdout line template containing {seconds}"
+    )
+    prose = cli.add_mutually_exclusive_group()
+    prose.add_argument(
+        "--require-claims",
+        action="store_true",
+        help="require bound Markdown even without a ZIP",
+    )
+    prose.add_argument(
+        "--allow-unbound",
+        action="store_true",
+        help="allow a legacy unbound notebook in a new ZIP",
+    )
+    args = cli.parse_args()
+    if not args.files and not args.manifest:
+        cli.error("supply files or --manifest")
+    if args.timeout <= 0:
+        cli.error("--timeout must be positive")
+    try:
+        root = args.root or (
+            args.manifest.parent
+            if args.manifest
+            else Path(os.path.commonpath([p.absolute().parent for p in args.files]))
+        )
+        entries = snapshot(root, args.files, args.manifest)
+        timing = timing_pattern(args.timing_line) if args.timing_line else None
+        if timing:
+            print("Variable elapsed time only:", args.timing_line)
+        print(
+            "PNG/JPEG comparison:",
+            "exact" if args.strict_images or args.bundle else "presence and type",
+        )
+        verify(
+            entries,
+            bundle=args.bundle,
+            cold=args.cold,
+            timeout=args.timeout,
+            timing=timing,
+            strict_images=args.strict_images,
+            require_claims=args.require_claims,
+            allow_unbound=args.allow_unbound,
+        )
+    except (
+        OSError,
+        ValueError,
+        SyntaxError,
+        TypeError,
+        nbformat.ValidationError,
+    ) as exc:
+        print(f"FAIL: {exc}", file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

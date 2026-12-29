@@ -1,0 +1,4 @@
+interface:
+  display_name: "Repo to Notebooks"
+  short_description: "Teach a repository with a runnable lesson or course"
+  default_prompt: "Use $repo-to-notebooks to teach one surprising behavior in this repository with an executed example and a short exercise."

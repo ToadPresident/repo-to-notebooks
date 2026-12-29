@@ -85,6 +85,8 @@ URL; runs are offline otherwise (no network or external files).
 
 ```bash
 python scripts/audit_notebook.py examples/notebooks/*.ipynb
+# For trusted notebooks in the recorded environment, verify the saved results too.
+python scripts/verify_notebooks.py --cold --strict-images examples/notebooks/*.ipynb
 python examples/check_parity.py
 python examples/check_chain.py
 python examples/check_anonymity.py   # generic checks only

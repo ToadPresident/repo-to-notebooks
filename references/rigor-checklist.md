@@ -49,6 +49,8 @@ Phase 5 is a **separate pass from authoring**: a fresh context, another person, 
 - [ ] Full rebuild + re-run green on the tested platform: validate, 0 error outputs, 0 Glyph/findfont warnings, execution counts complete.
 - [ ] Static platform audit 0 hits (`cross-platform.md`, `scripts/audit_notebook.py`).
 - [ ] Saved outputs complete (open-and-read); offline self-containment verified (e.g., execute from an unrelated working directory).
+- [ ] [Shared verifier](verification.md) compares the original saved stdout, rich tables and images to fresh replay. Confirm the first build also works with no font cache.
+- [ ] A changed number and stale code in disposable copies prevent a new archive. Existing manifests and bundles remain unchanged.
 - [ ] Verification boundaries stated honestly (which OS/runtime actually tested).
 
 ## 7. Regression after fixes

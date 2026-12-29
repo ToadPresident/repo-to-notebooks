@@ -1,0 +1,206 @@
+"""Shared builder and verifier checks. Only execute notebooks you trust."""
+
+from __future__ import annotations
+
+import ast
+import copy
+import hashlib
+import os
+import re
+import tempfile
+from pathlib import Path
+
+import nbformat
+from nbclient import NotebookClient
+
+if __package__:
+    from .claims import check_claim_pair
+else:
+    from claims import check_claim_pair
+
+FONT_NOTICE = "Matplotlib is building the font cache; this may take a moment."
+# The hook is a reproducibility check, not a sandbox. It runs in the kernel.
+PRELUDE = """
+import sys
+if not __debug__:
+    raise RuntimeError("Notebook assertions must be enabled")
+def _r2n_offline(event, args):
+    if event in {"socket.connect", "socket.getaddrinfo", "socket.gethostbyname",
+                 "socket.gethostbyaddr", "socket.sendto"}:
+        raise RuntimeError("Offline replay blocked " + event)
+sys.addaudithook(_r2n_offline)
+del _r2n_offline
+"""
+
+
+def execute_clean(book, *, timeout=600, cold=False):
+    """Run a copy with no saved outputs in a new kernel and empty working directory."""
+    fresh = copy.deepcopy(book)
+    for cell in fresh.cells:
+        if cell.cell_type == "code":
+            cell.outputs = []
+            cell.execution_count = None
+    # Keep hook imports out of the student namespace (e.g. a missing import sys must fail).
+    fresh.cells.insert(0, nbformat.v4.new_code_cell(f"exec({PRELUDE!r}, {{}})"))
+    with tempfile.TemporaryDirectory() as tmp:
+        cwd = Path(tmp) / "work"
+        cwd.mkdir()
+        env = dict(os.environ, PYTHONPATH="", PYTHONOPTIMIZE="", PYTHONDONTWRITEBYTECODE="1")
+        if cold:
+            env["MPLCONFIGDIR"] = str(Path(tmp) / "mpl")
+        NotebookClient(
+            fresh, kernel_name="python3", timeout=timeout, record_timing=False, force_raise_errors=True
+        ).execute(cwd=str(cwd), env=env)
+    fresh.cells.pop(0)
+    for i, cell in enumerate(fresh.cells):
+        if cell.cell_type != "code":
+            continue
+        if cell.execution_count is None:
+            raise ValueError(f"cell [{i}] was skipped")
+        # Do not save a transient first-use status as an experiment result.
+        cell.outputs = [o for o in cell.outputs if not font_notice(o)]
+    nbformat.validate(fresh)
+    return fresh
+
+
+def font_notice(output):
+    return (
+        output.output_type == "stream"
+        and output.name == "stderr"
+        and output.text.strip() == FONT_NOTICE
+    )
+
+
+def outputs(cell, *, timing=None, strict_images=False):
+    """Preserve output order. Transport can split one print into several streams."""
+    rows = []
+    for out in cell.outputs:
+        kind = out.output_type
+        if font_notice(out):
+            continue
+        if kind == "stream":
+            if rows and rows[-1][0] == out.name:
+                rows[-1][1] += out.text
+            else:
+                rows.append([out.name, out.text])
+        elif kind in ("execute_result", "display_data"):
+            data = dict(out.data)
+            for mime in ("image/png", "image/jpeg"):
+                if mime in data:
+                    if not data[mime]:
+                        raise ValueError(f"empty {mime}")
+                    data[mime] = (
+                        hashlib.sha256(data[mime].encode()).hexdigest() if strict_images else "<image>"
+                    )
+            rows.append([kind, data])
+        else:
+            raise ValueError(f"unexpected output: {kind}")
+    for row in rows:
+        if row[0] != "stdout":
+            continue
+        if timing:
+            row[1] = timing.sub("<elapsed>", row[1])
+    return rows
+
+
+def timing_pattern(template):
+    """One explicit, whole-line exception for elapsed seconds, never a free-form regex."""
+    if (
+        template.count("{seconds}") != 1
+        or not template.replace("{seconds}", "").strip()
+        or "\n" in template
+    ):
+        raise ValueError("use one named timing line containing {seconds}")
+    left, right = template.split("{seconds}")
+    return re.compile(
+        "^" + re.escape(left) + r"[0-9]+(?:\.[0-9]+)?" + re.escape(right) + "$", re.MULTILINE
+    )
+
+
+def compare_outputs(saved, fresh, **options):
+    if len(saved.cells) != len(fresh.cells):
+        raise ValueError("cell count changed")
+    for i, (a, b) in enumerate(zip(saved.cells, fresh.cells)):
+        if a.cell_type != b.cell_type or a.source != b.source or a.get("id") != b.get("id"):
+            raise ValueError(f"cell [{i}] changed during replay")
+        if a.cell_type != "code":
+            continue
+        old, new = outputs(a, **options), outputs(b, **options)
+        if old != new:
+            # Point directly to the mismatch without dumping whole payloads.
+            x, y = repr(old), repr(new)
+            pos = next((n for n, (s, t) in enumerate(zip(x, y)) if s != t), min(len(x), len(y)))
+            start = max(0, pos - 24)
+            raise ValueError(
+                f"cell [{i}] id={a.get('id')} output differs: "
+                f"saved {x[start : pos + 50]} / replay {y[start : pos + 50]}"
+            )
+
+
+def locale_cell(lang):
+    """Insert this literal cell once, before any localized display code."""
+    if lang not in ("zh", "en"):
+        raise ValueError(lang)
+    return nbformat.v4.new_code_cell(f"LANG = {lang!r}", metadata={"r2n": {"role": "locale"}})
+
+
+def _literal(source, name):
+    body = ast.parse(source).body
+    if (
+        len(body) != 1
+        or not isinstance(body[0], ast.Assign)
+        or len(body[0].targets) != 1
+        or not isinstance(body[0].targets[0], ast.Name)
+        or body[0].targets[0].id != name
+    ):
+        raise ValueError(f"expected one literal {name} assignment")
+    return ast.literal_eval(body[0].value)
+
+
+def _catalog(source):
+    labels = _literal(source, "LABELS")
+    if not isinstance(labels, dict) or not labels:
+        raise ValueError("expected a nonempty LABELS dictionary")
+    shape = {}
+    for key, val in labels.items():
+        if isinstance(val, str):
+            shape[key] = "text"
+        elif isinstance(val, list) and all(isinstance(s, str) for s in val):
+            shape[key] = len(val)
+        else:
+            raise ValueError(f"non-text label {key}")
+    return shape
+
+
+def check_pair(zh, en):
+    """Allow only literal locale/catalog differences. Keep method and data code shared."""
+    if len(zh.cells) != len(en.cells):
+        raise ValueError("bilingual cell counts differ")
+    check_claim_pair(zh, en)
+    selectors = 0
+    catalogs = 0
+    for i, (a, b) in enumerate(zip(zh.cells, en.cells)):
+        role = a.metadata.get("r2n", {}).get("role")
+        if a.cell_type != b.cell_type or role != b.metadata.get("r2n", {}).get("role"):
+            raise ValueError(f"cell [{i}] bilingual structure differs")
+        if a.cell_type != "code":
+            continue
+        if role == "locale":
+            selectors += 1
+            if (_literal(a.source, "LANG"), _literal(b.source, "LANG")) != ("zh", "en"):
+                raise ValueError(f"cell [{i}] wrong locale")
+        elif role == "catalog":
+            catalogs += 1
+            if _catalog(a.source) != _catalog(b.source):
+                raise ValueError(f"cell [{i}] label catalog shapes differ")
+        elif role == "slice":
+            if a.source != b.source:
+                raise ValueError(f"cell [{i}] translated source slice")
+        elif ast.dump(ast.parse(a.source)) != ast.dump(ast.parse(b.source)):
+            raise ValueError(f"cell [{i}] bilingual computation differs")
+        if role in ("result", "evidence") and outputs(a) != outputs(b):
+            raise ValueError(f"cell [{i}] bilingual results differ")
+    if not (selectors or catalogs):
+        raise ValueError("use an explicit locale cell or LABELS catalog in a bilingual pair")
+    if selectors > 1:
+        raise ValueError("multiple locale cells")

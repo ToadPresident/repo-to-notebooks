@@ -21,12 +21,13 @@ builder.py
 from pathlib import Path
 import base64, json, zlib
 import nbformat as nb
-from nbclient import NotebookClient
+from scripts.claims import claim, evidence, render_claims
+from scripts.notebook_checks import execute_clean  # put the skill root on the builder import path
 
 SRC = Path("src/package")          # repo source root
 OUT = Path("notebooks")            # output dir (run from repo root)
 
-cells = []
+cells = [claim("# Active records\n\nFound {count} active records.")]
 def md(text):  cells.append(nb.v4.new_markdown_cell(text.strip()))
 def code(text, hidden=False):
     c = nb.v4.new_code_cell(text.strip())
@@ -43,13 +44,15 @@ def slice_lines(path: Path, a: int, b: int) -> str:
     """Verbatim 1-based inclusive line range; cite file/lines/SHA in prose."""
     return "\n".join(path.read_text(encoding="utf-8").splitlines()[a - 1 : b])
 
-# ... emit cells: abstract, problem, method (equation md + slice code), setup,
+code("active = [v for v in [0, 1, 2] if v > 0]\nassert active == [1, 2]")
+cells.append(evidence("dict(count=len(active))"))
+# ... emit cells: problem, method (equation md + slice code), setup,
 #     results, ablation, discussion, conclusion, references, appendix ...
 
 book = nb.v4.new_notebook(cells=cells, metadata={"kernelspec": {
     "name": "python3", "display_name": "Python 3", "language": "python"}})
-NotebookClient(book, kernel_name="python3", timeout=600,
-               resources={"metadata": {"path": str(OUT.resolve())}}).execute()
+book = render_claims(execute_clean(book, cold=True))
+OUT.mkdir(parents=True, exist_ok=True)
 nb.validate(book)
 
 # Post-checks: no error outputs, no glyph warnings in any stream.
@@ -61,6 +64,8 @@ for c in book.cells:
 
 nb.write(book, OUT / "0N_volume.ipynb")
 ```
+
+Run the [saved-output check](verification.md) after writing. Keep timing in the build log instead of the notebook. Retain stable cell IDs across rebuilds where possible.
 
 Run with the project environment first on PATH so `python3` kernel resolves to it:
 

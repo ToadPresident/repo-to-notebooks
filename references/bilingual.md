@@ -15,36 +15,43 @@ builder.py
 
 ## Builder pattern for pairs
 
+Use an explicit locale cell after the shared Colab setup cell. Language is presentation data. Never infer it from a leading comment, cell position, filename or kernel request. Put the skill root on the builder import path. Only the generated literal and the shared display code belong inside the notebook.
+
 ```python
-LOCALES = ("zh", "en")
-specs = []  # (kind, payload) collected once
+import nbformat as nb
+from scripts.notebook_checks import check_pair, execute_clean, locale_cell
+from scripts.claims import claim, evidence, render_claims
 
-def md_pair(zh, en):
-    specs.append(("md", {"zh": zh, "en": en}))
+def build(lang):
+    cells = [
+        claim(headers[lang], lang=lang),  # both templates include {count}
+        nb.v4.new_code_cell(colab_setup),
+        locale_cell(lang),  # exactly LANG = 'zh' or LANG = 'en'
+        nb.v4.new_code_cell(source_slice, metadata={"r2n": {"role": "slice"}}),
+        nb.v4.new_code_cell(measure, metadata={"r2n": {"role": "result"}}),
+        evidence("dict(count=len(records))"),  # records comes from measure
+        nb.v4.new_code_cell(draw_figure),
+    ]
+    return render_claims(execute_clean(nb.v4.new_notebook(cells=cells, metadata=KERNELSPEC)))
 
-def code_shared(src):            # repo slices: IDENTICAL in both locales
-    specs.append(("code", {"zh": src, "en": src}))
-
-def code_pair(zh, en):           # teaching code: differ ONLY in comments
-    specs.append(("code", {"zh": zh, "en": en}))
-
-def build(locale):
-    cells = []
-    for kind, payload in specs:
-        text = payload[locale]
-        cells.append(nb.v4.new_markdown_cell(text.strip()) if kind == "md"
-                     else nb.v4.new_code_cell(text.strip()))
-    book = nb.v4.new_notebook(cells=cells, metadata=KERNELSPEC)
-    NotebookClient(book, kernel_name="python3", timeout=600,
-                   resources={"metadata": {"path": str(OUT.resolve())}}).execute()
-    nb.validate(book)
-    nb.write(book, OUT / f"{SLUG}.{locale}.ipynb")
-    return book
-
-books = {loc: build(loc) for loc in LOCALES}
+zh, en = build("zh"), build("en")
+check_pair(zh, en)
+for lang, book in (("zh", zh), ("en", en)):
+    nb.write(book, OUT / f"{SLUG}.{lang}.ipynb")
 ```
 
-Plot code pulls labels from the catalog (`L[locale]["xlabel_time"]`, …); geometry, colors, and data are identical across locales. The zh version needs the CJK font chain; the en version uses the same style with Latin fonts.
+The shared plot cell chooses display strings from an embedded dictionary. Check the actual plot objects and table headers against the expected language, for example:
+
+```python
+expected = {"zh": "时间（秒）", "en": "Time (s)"}
+ax.set_xlabel(expected[LANG])
+assert ax.get_xlabel() == expected[LANG]
+assert list(table.columns) == header_catalog[LANG]
+```
+
+Keep numerical measurements separate from translated presentation. Mark locale-neutral output cells with `metadata.r2n.role = "result"` to compare their saved results across languages. Additional prose, figure semantics and translations need independent review.
+
+Existing suites may use a `catalog` cell containing only a literal `LABELS` dictionary of strings or string lists with the same key structure in both versions. The verifier permits only these declared display differences and the single literal `locale` cell. It compares `slice` cells byte-for-byte and the ASTs of other code cells. Supply both `.zh.ipynb` and `.en.ipynb` files to the [shared verifier](verification.md).
 
 ## Hard rules
 
@@ -72,4 +79,5 @@ Plot code pulls labels from the catalog (`L[locale]["xlabel_time"]`, …); geome
 - [ ] Numbering (sections/figures/tables/equations) identical; symbols identical
 - [ ] Terminology matches the bilingual table in both versions
 - [ ] Both versions pass full execution + glyph checks (zh: CJK chain; en: Latin)
+- [ ] Adding a blank line or comment before the locale assignment leaves the selected labels and rendered figures unchanged
 - [ ] Each version reviewed by a reviewer competent in that language

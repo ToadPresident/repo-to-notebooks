@@ -1,0 +1,51 @@
+# Verifying and packaging a notebook suite
+
+Use Python 3.11+ with `nbformat`, `nbclient`, `ipykernel`, and the suite's pinned dependencies. Make sure the Jupyter kernel named `python3` points at that environment. Only replay trusted code. Static checks do not execute cells. Replay uses an empty temporary working directory, clears PYTHONPATH and installs a Python audit hook for common socket events. This is a reproducibility check, not a security sandbox.
+
+## Delivery sequence
+
+Run from the skill root. Replace the sample paths with the explicit list of files selected for delivery. On shells without wildcard expansion, list the files individually.
+
+```bash
+python scripts/audit_notebook.py notebooks/*.ipynb
+python scripts/verify_notebooks.py --cold --strict-images notebooks/*.ipynb
+python scripts/verify_notebooks.py --root . --bundle release-01.zip README.md notebooks/*.ipynb
+```
+
+1. Static checks cover Python syntax, execution markers, saved errors, glyph warnings and common platform risks. Put setup calls directly under the true branch of `if "google.colab" in sys.modules:` in the first code cell. Use the canonical spelling. The checker follows ordinary import aliases. Dynamic imports, rebinding and indirect execution need manual review. Missing badges and absent setup blocks are advisory notes to resolve before publication.
+2. Replay starts a separate kernel for each volume with outputs and counts cleared. `--cold` gives each kernel a new Matplotlib cache directory. Also do a first build without the builder's previous cache. Use `font_notice(output)` to omit only the exact first-use cache notice on stderr. Never hide all stderr or all font warnings.
+3. Comparison matches cells in order and reports the cell index and ID. Adjacent chunks of the same stream are merged within a cell. All saved streams, text, Markdown, HTML and other rich data are compared. PNG and JPEG are checked by presence and MIME type unless `--strict-images` or `--bundle` is used, which checks encoded image bytes. Execution counts, display metadata and widget state are outside this comparison.
+4. Run the suite's domain checks, source comparison, link checks and human review. For bilingual volumes, supply both files in the same invocation. See [bilingual rules](bilingual.md). Keep cross-volume assertions on shared input IDs, parameters and actual downstream results. A consistent run can still implement an incorrect method.
+5. With `--bundle`, the tool verifies in-memory snapshots of the selected notebooks and includes only those exact bytes and explicitly listed companion files, plus SHA256SUMS. Companions are hashed, not executed. Paths are relative to `--root` or the common parent. A failure leaves no new archive. A previous archive cannot be overwritten. Choose a new filename on the same filesystem as its temporary staging directory, with hard links supported.
+
+For existing extracted deliveries, check the original SHA256SUMS before any rebuild. Paths are relative to the manifest directory unless `--root` is supplied.
+
+```bash
+python scripts/verify_notebooks.py --manifest extracted/SHA256SUMS --strict-images
+```
+
+This reads the exact file list from the manifest, verifies its hashes before execution and leaves the delivery unchanged. Unlisted files are excluded. Do not regenerate checksums to make a failed delivery pass. Return a nonzero exit on any failed stage, and report which subsequent checks did not run.
+
+## Computed Markdown
+
+The first Markdown cell of a new lesson is a template. The builder executes a single evidence cell, then renders that template and all registered result paragraphs or tables. See the [runnable starter](../assets/lesson.py) and [bilingual gallery builder](../gallery/build.py).
+
+- Use `claim("Kept {count} rows.")` and `evidence("dict(count=len(kept))")` from `scripts.claims`. Supply a Python expression as a string. Evidence uses named, finite JSON scalars. Convert NumPy values to built-in types. Compute them from the actual experiment and test them against an independent answer.
+- Template fields support simple names, formats like `{rate:.1%}` and `{loss:.6f}`, and comparisons like `{loss:vs:limit}`. A comparison selects “less than”, “equal to” or “greater than” from the numeric values. Use `lang="zh"` for “低于”, “等于” or “高于”. Compare at the precision appropriate to the claim. Escape literal braces by doubling them.
+- The builder calls `render_claims(executed)` once, after execution. The verifier only reads. It checks the registered locations and compares the entire saved Markdown of each bound cell with a fresh rendering. Both languages must use the same fields, formats, and evidence. Ordinary Markdown, manually written wording in the template, conclusions from faulty code and altered templates with matching re-rendered text require source and editorial review.
+- A read-only replay accepts legacy unbound books and reports that prose was unchecked. Use `--require-claims` to require bindings. New ZIPs require them by default. To archive a deliberately unbound legacy suite, explicitly supply `--allow-unbound` and document the omission. Existing bindings are always checked. To migrate, make the changes in the original builder and generate into a new directory.
+
+## Intentional variation
+
+Keep elapsed time in builder logs. For an existing notebook that prints a separate timing line, use e.g. `--timing-line 'Elapsed {seconds} s'`. Only the decimal value on that exact stdout line may vary. All surrounding output remains checked. Do not use this option for scientific measurements.
+
+Exact replay targets the original build environment. Fonts, versions and floating-point libraries can change layout diagnostics, array hashes and image bytes. Restore the recorded environment or rebuild in a separate directory and review differences. Keep the original until the new version is accepted. Cross-platform tests should report assertion outcomes and platform-specific differences separately.
+
+## Regression tests
+
+```bash
+python -m unittest discover -s tests -v
+python -m tests.real_projects upstream
+```
+
+The first command covers false guards, image and table changes, partial streams, cold fonts, bilingual configuration, invalid manifests, stale outputs and failed packaging. The second reads the three pinned Git checkouts under `upstream/{A,B,C}/source` as configured in [CI](../.github/workflows/verify.yml). It creates small in-memory notebooks from the real implementations of micrograd, ruptures and packaging and compares their outputs to known answers. These are focused regression cases. They do not regenerate a full teaching suite or assess writing quality.

@@ -42,6 +42,11 @@ COLAB_BASE = (
     + "/repo-to-notebooks/blob/main/examples/notebooks/"
 )
 
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from scripts.notebook_checks import font_notice  # noqa: E402
+
 if str(TOYREPO) not in sys.path:
     sys.path.insert(0, str(TOYREPO))
 
@@ -953,6 +958,7 @@ def execute_and_save(cells: list, out_path: Path) -> tuple[nbf.NotebookNode, dic
         if cell.cell_type != "code":
             continue
         n_code += 1
+        cell.outputs = [out for out in cell.outputs if not font_notice(out)]
         assert cell.get("execution_count") is not None, (
             f"{out_path.name}: cell {idx} was not executed")
         for output in cell.get("outputs", []):

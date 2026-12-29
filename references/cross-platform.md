@@ -1,6 +1,6 @@
 # Cross-Platform & Colab Adaptation
 
-Goal: every volume runs top-to-bottom on **macOS / Windows (incl. CUDA) / Linux / Colab** with identical numbers on the CPU default path, while staying offline and self-contained.
+Goal: every volume runs top-to-bottom on **macOS / Windows (incl. CUDA) / Linux / Colab** with results checked against declared tolerances on CPU, while staying offline and self-contained.
 
 ## 1. Static platform audit (every code cell + builder)
 
@@ -9,7 +9,7 @@ Goal: every volume runs top-to-bottom on **macOS / Windows (incl. CUDA) / Linux 
 | POSIX-only imports: `fcntl, pwd, grp, resource, termios, tty, posix` | absent on Windows |
 | Shell magics: lines starting `!`, `%%bash`, `%%sh` | not portable, often network/install side effects |
 | `os.fork`, `multiprocessing` fork usage | Windows uses spawn; fork semantics break |
-| `subprocess` / `os.system` | allowed ONLY inside the Colab guard cell |
+| `subprocess` / `os.system` | only under the first cell’s positive `if "google.colab" in sys.modules:` branch |
 | Hardcoded absolute paths (`/Users/…`, `/home/…`, `C:\…`) | machine-specific; embed data instead |
 | Device hardcoding: `.cuda(`, `device="cuda"/"mps"` literals | CPU default must work everywhere |
 | `open()` / `read_text()` without `encoding="utf-8"` | Windows defaults to GBK/cp1252 → corrupts UTF-8 sources |
@@ -95,4 +95,6 @@ Record **tested versions** (Python, numpy, framework, plotting, domain libs, nbf
 
 ## 7. Verification boundaries (state honestly in every volume)
 
-Template: "Fully rebuilt and re-run on <OS/hardware/Python>; Windows/Linux/Colab are guaranteed by static audit (0 hits) + portable patterns + install instructions, not by on-device testing. Cross-platform numerical identity holds for the CPU default path (single thread + fixed seeds); accelerator paths may differ within floating-point tolerance."
+List each tested OS, kernel and dependency set with its actual result. List untested platforms separately. A static check does not establish cross-platform execution or numerical identity.
+
+Run one clean-cache build and one repeat run. Use the [shared verifier](verification.md) to check the delivered files. The only ignorable first-use stderr message is the exact Matplotlib font cache status recognized by `font_notice()`. Preserve other diagnostics and fail on missing glyphs and font fallback warnings.
