@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 import base64
+import glob
 import os
 import re
 import sys
@@ -236,12 +237,18 @@ def main():
     if args.timeout <= 0:
         cli.error("--timeout must be positive")
     try:
+        expanded = []
+        for p in args.files:
+            raw = str(p)
+            matches = sorted(glob.glob(raw)) if glob.has_magic(raw) else []
+            expanded.extend(Path(m) for m in matches) if matches else expanded.append(p)
+        files = expanded
         root = args.root or (
             args.manifest.parent
             if args.manifest
-            else Path(os.path.commonpath([p.absolute().parent for p in args.files]))
+            else Path(os.path.commonpath([p.absolute().parent for p in files]))
         )
-        entries = snapshot(root, args.files, args.manifest)
+        entries = snapshot(root, files, args.manifest)
         timing = timing_pattern(args.timing_line) if args.timing_line else None
         if timing:
             print("Variable elapsed time only:", args.timing_line)

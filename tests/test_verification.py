@@ -85,6 +85,17 @@ class StaticChecks(unittest.TestCase):
             doc.cells[0].outputs = [stream(FONT_NOTICE + "\nGlyph 10 missing", "stderr")]
             self.assertFalse(audit_book(doc, "glyph"))
 
+    def test_glob_expansion_for_windows_shells(self):
+        from scripts.audit_notebook import _expand_paths
+
+        with tempfile.TemporaryDirectory() as tmp:
+            a, b = Path(tmp) / "a.ipynb", Path(tmp) / "b.ipynb"
+            a.write_text("{}", encoding="utf-8")
+            b.write_text("{}", encoding="utf-8")
+            self.assertEqual(_expand_paths([str(Path(tmp) / "*.ipynb")]), [str(a), str(b)])
+            missing = str(Path(tmp) / "*.missing")
+            self.assertEqual(_expand_paths([missing]), [missing])
+
 
 class OutputChecks(unittest.TestCase):
     def test_chunks_timing_and_stderr(self):

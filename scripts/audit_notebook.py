@@ -14,6 +14,7 @@ Never executes code. Use verify_notebooks.py for replay and result comparison.
 from __future__ import annotations
 
 import ast
+import glob
 import re
 import sys
 
@@ -259,12 +260,20 @@ def audit_book(nb, path: str) -> bool:
     return not problems
 
 
+def _expand_paths(args: list[str]) -> list[str]:
+    paths: list[str] = []
+    for raw in args:
+        matches = sorted(glob.glob(raw)) if glob.has_magic(raw) else []
+        paths.extend(matches or [raw])
+    return paths
+
+
 def main() -> int:
     if len(sys.argv) < 2:
         print(__doc__)
         return 2
     ok = True
-    for path in sys.argv[1:]:
+    for path in _expand_paths(sys.argv[1:]):
         ok = audit(path) and ok
     print("Static audit only. Replay and output comparison: NOT RUN.")
     return 0 if ok else 1
