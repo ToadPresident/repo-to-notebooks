@@ -18,8 +18,8 @@ _CJK_CANDIDATES = [
     "PingFang SC", "Heiti SC",                      # macOS
     "Microsoft YaHei",                              # Windows
     "Noto Sans CJK SC", "Source Han Sans SC", "WenQuanYi Micro Hei",  # Linux
-    "Arial Unicode MS",                             # broad fallback
 ]
+_CJK_FALLBACKS = ["Arial Unicode MS"]               # broad fallback after native files
 _FONT_FILES = {
     "Darwin": ["/System/Library/Fonts/PingFang.ttc",
                "/System/Library/Fonts/STHeiti Light.ttc",
@@ -47,6 +47,9 @@ def _ensure_cjk_font() -> str:
                 return font_manager.FontProperties(fname=p).get_name()
             except Exception:
                 continue
+    for name in _CJK_FALLBACKS:
+        if name in avail:
+            return name
     warnings.warn("No CJK font found. " + _INSTALL_HINT.get(platform.system(), "")
                   + " Figure quality gate will fail until installed.")
     return "DejaVu Sans"

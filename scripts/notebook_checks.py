@@ -19,6 +19,22 @@ else:
     from claims import check_claim_pair
 
 FONT_NOTICE = "Matplotlib is building the font cache; this may take a moment."
+# Volatile runtime identifiers that legitimately change between fresh kernels
+# without changing scientific data (e.g., Astropy HTML table object IDs, Python
+# object repr memory addresses, and Plotly/Altair DOM UUIDs).
+_VOLATILE_HTML_TABLE_ID = re.compile(r'(<table\b[^>]*\bid=["\'])table\d{6,}(["\'])')
+_VOLATILE_HTML_UUID = re.compile(
+    r'(\bid=["\'])[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}(["\'])'
+)
+_VOLATILE_ADDR = re.compile(r"( at )0x[0-9a-fA-F]{6,}(?=[>,\s\)])")
+
+
+def _scrub_volatile(text: str, *, html: bool = False) -> str:
+    text = _VOLATILE_ADDR.sub(r"\1<addr>", text)
+    if html:
+        text = _VOLATILE_HTML_TABLE_ID.sub(r"\1table<id>\2", text)
+        text = _VOLATILE_HTML_UUID.sub(r"\1<uuid>\2", text)
+    return text
 # The hook is a reproducibility check, not a sandbox. It runs in the kernel.
 PRELUDE = """
 import sys
@@ -52,13 +68,23 @@ def execute_clean(book, *, timeout=600, cold=False):
             fresh, kernel_name="python3", timeout=timeout, record_timing=False, force_raise_errors=True
         ).execute(cwd=str(cwd), env=env)
     fresh.cells.pop(0)
+    run_index = 0
     for i, cell in enumerate(fresh.cells):
         if cell.cell_type != "code":
             continue
         if cell.execution_count is None:
             raise ValueError(f"cell [{i}] was skipped")
+        run_index += 1
+        cell.execution_count = run_index
         # Do not save a transient first-use status as an experiment result.
-        cell.outputs = [o for o in cell.outputs if not font_notice(o)]
+        cleaned = []
+        for o in cell.outputs:
+            if font_notice(o):
+                continue
+            if o.output_type == "execute_result" and "execution_count" in o:
+                o.execution_count = run_index
+            cleaned.append(o)
+        cell.outputs = cleaned
     nbformat.validate(fresh)
     return fresh
 
@@ -71,7 +97,7 @@ def font_notice(output):
     )
 
 
-def outputs(cell, *, timing=None, strict_images=False):
+def outputs(cell, *, timing=None, strict_images=False, normalize_volatile=True):
     """Preserve output order. Transport can split one print into several streams."""
     rows = []
     for out in cell.outputs:
@@ -92,13 +118,19 @@ def outputs(cell, *, timing=None, strict_images=False):
                     data[mime] = (
                         hashlib.sha256(data[mime].encode()).hexdigest() if strict_images else "<image>"
                     )
+            if normalize_volatile:
+                for mime, val in list(data.items()):
+                    if isinstance(val, str) and mime in ("text/plain", "text/html", "text/markdown"):
+                        data[mime] = _scrub_volatile(val, html=(mime == "text/html"))
             rows.append([kind, data])
         else:
             raise ValueError(f"unexpected output: {kind}")
     for row in rows:
-        if row[0] != "stdout":
+        if row[0] not in ("stdout", "stderr"):
             continue
-        if timing:
+        if normalize_volatile:
+            row[1] = _scrub_volatile(row[1])
+        if row[0] == "stdout" and timing:
             row[1] = timing.sub("<elapsed>", row[1])
     return rows
 

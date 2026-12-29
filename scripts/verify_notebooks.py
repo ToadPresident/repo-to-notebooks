@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+import base64
 import os
 import re
 import sys
@@ -89,7 +90,27 @@ def _write_bundle(entries, dest):
                 z.read(k) != v for k, v in entries.items()
             ):
                 raise ValueError("archive readback failed")
-        os.link(archive, dest)
+        try:
+            os.link(archive, dest)
+        except OSError:
+            # Fallback for filesystems without hard links; still never overwrite.
+            with dest.open("xb") as f:
+                f.write(archive.read_bytes())
+
+
+def _dump_images(book, name: str, out_dir: Path) -> int:
+    out_dir.mkdir(parents=True, exist_ok=True)
+    stem = Path(name).stem
+    count = 0
+    for idx, cell in enumerate(book.cells):
+        for out in cell.get("outputs", []):
+            data = out.get("data", {})
+            for mime, ext in (("image/png", "png"), ("image/jpeg", "jpg")):
+                if mime in data and data[mime]:
+                    count += 1
+                    dest = out_dir / f"{stem}_cell{idx}_{count}.{ext}"
+                    dest.write_bytes(base64.b64decode(data[mime]))
+    return count
 
 
 def verify(
@@ -102,6 +123,8 @@ def verify(
     strict_images=False,
     require_claims=False,
     allow_unbound=False,
+    normalize_volatile=True,
+    dump_images=None,
 ):
     if bundle and bundle.exists():
         raise FileExistsError(f"refusing to replace {bundle}")
@@ -133,7 +156,11 @@ def verify(
             ) from exc
         try:
             compare_outputs(
-                book, fresh, timing=timing, strict_images=strict_images or bool(bundle)
+                book,
+                fresh,
+                timing=timing,
+                strict_images=strict_images or bool(bundle),
+                normalize_volatile=normalize_volatile,
             )
             required = require_claims or (bool(bundle) and not allow_unbound)
             bound = check_claims(fresh, required=required)
@@ -145,6 +172,9 @@ def verify(
                 )
         except ValueError as exc:
             raise ValueError(f"{name}: replay PASS | comparison FAIL | {exc}") from exc
+        if dump_images is not None:
+            n_img = _dump_images(fresh, name, Path(dump_images))
+            print(f"{name}: dumped {n_img} image(s) to {dump_images}")
         print(f"{name}: replay PASS | comparison PASS", flush=True)
     if bundle:
         _write_bundle(entries, bundle)
@@ -178,6 +208,16 @@ def main():
     )
     cli.add_argument(
         "--timing-line", help="one exact stdout line template containing {seconds}"
+    )
+    cli.add_argument(
+        "--exact-volatile",
+        action="store_true",
+        help="do not normalize dynamic HTML table IDs, DOM UUIDs, or object memory addresses",
+    )
+    cli.add_argument(
+        "--dump-images",
+        type=Path,
+        help="extract verified PNG/JPEG outputs into this directory for visual inspection",
     )
     prose = cli.add_mutually_exclusive_group()
     prose.add_argument(
@@ -218,6 +258,8 @@ def main():
             strict_images=args.strict_images,
             require_claims=args.require_claims,
             allow_unbound=args.allow_unbound,
+            normalize_volatile=not args.exact_volatile,
+            dump_images=args.dump_images,
         )
     except (
         OSError,

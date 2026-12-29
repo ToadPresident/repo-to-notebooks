@@ -7,7 +7,8 @@ from nbformat.v4 import new_markdown_cell as md
 cells = [
     claim(
         "# What changes when duplicates count once?\n\n"
-        "There are {total} observations and {unique} distinct values."
+        "There are {total} observations and {unique} distinct values "
+        "({unique:vs:total} the observation count)."
     ),
     md(
         "Python 3, standard library. Count observations first, then count the set of values."
@@ -20,8 +21,16 @@ cells = [
     claim(
         "| Measure | Count |\n|---|---:|\n| All | {total} |\n| Distinct | {unique} |"
     ),
-    md("A set keeps one copy of each value. What happens if we append another 5?"),
+    md(
+        "## Try it\n\n"
+        "A set keeps one copy of each value. Change `extra` below from `5` (duplicate) "
+        "to `9` (new value) and re-run to verify the invariant."
+    ),
     code(
-        "ys = xs + [5]\nassert len(ys) > len(xs) and set(ys) == set(xs)\nprint(len(ys), len(set(ys)))"
+        "extra = 5\n"
+        "ys = xs + [extra]\n"
+        "expected_unique = len(set(xs)) + int(extra not in xs)\n"
+        "assert len(ys) == len(xs) + 1 and len(set(ys)) == expected_unique\n"
+        "print(f'extra={extra}: total={len(ys)}, distinct={len(set(ys))}')"
     ),
 ]

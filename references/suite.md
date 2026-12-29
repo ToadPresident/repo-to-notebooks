@@ -1,19 +1,21 @@
 # Full suite workflow
 
+Use this workflow for multi-volume courses, connected pipelines, or paper companions. For a single lesson or walkthrough, stay in [Quick mode](../SKILL.md) to avoid unnecessary ceremony.
+
 ## Workflow — phases 0–7
 
 | Phase | Deliverable | Gate to pass |
 |---|---|---|
 | 0 Decomposition | notebook plan table | each volume independently runnable, one research question each |
-| 1 Fact baseline | `baseline.md` | every fact has `file:line` evidence; key numbers recomputed |
-| 2 Style contract | `style-guide.md` | skeleton, register, notation, citation rules fixed **before** writing |
-| 3 Build volumes | builders + notebooks | build-time assertions pass; slices verbatim or logic-equal |
-| 4 Overview | `00` volume | chain truly consumes upstream outputs; claims ≤ evidence |
-| 5 Rigor review | review report | **independent pass**: numbers, claims, citations, figures; finite battery, ≤3 rounds, light effort |
-| 6 Platform + Colab | audit report | static audit, cold replay and saved-output comparison pass separately |
-| 7 Package | share bundle | README + verified snapshot + hash manifest + publishing channel |
+| 1 Fact baseline | compact `baseline.md` (or evidence table) | key defaults and behaviors cite `file:line`; key numbers recomputed |
+| 2 Style contract | register (`tutorial` or `academic`) + notation | language mode, register, notation, and citation rules fixed before writing |
+| 3 Build volumes | builders or clean notebooks | independent assertions pass; avoid giant source walls before first result |
+| 4 Overview | `00` volume | chain truly consumes upstream outputs (not copied constants); claims ≤ evidence |
+| 5 Rigor review | review report | **independent pass** (when publishing): numbers, claims, citations, figures; finite battery, ≤3 rounds |
+| 6 Platform + Colab | audit + replay report | static audit, cold replay, and saved-output comparison pass |
+| 7 Package | share bundle (when requested) | README + verified snapshot + hash manifest + publishing channel |
 
-Phases are sequential for a single executor. Phase 3 volumes are independent — do them in any order (or parallelize if help is available). **Phase 5 must be a separate pass from authoring**: a fresh context, another person, or another agent session. Never self-approve in the same breath.
+Phases are sequential for a single executor. Phase 3 volumes are independent — build them in any order. Scale paperwork to the task: a 3-volume teaching suite needs a concise fact table and real stage hand-off, not a 30-page spec; a published paper companion benefits from full Phase 1–7 rigor and computed Markdown (`claims.py`).
 
 ---
 
@@ -58,18 +60,16 @@ Gate: no fact without evidence; no number without recomputation or a frozen-snap
 Fix the narrative contract before writing:
 
 - **Language mode**: `zh` / `en` / `both`. In `both` mode, plan the string-catalog builder and parity gates up front (`bilingual.md`) — retrofitting bilingualism after writing is expensive.
+- **Register**: choose **tutorial** (approachable, question-driven, interactive exercises — best for teaching codebases and open-source galleries) or **academic** (formal written prose, noun-phrase headings, 10-section paper skeleton — best for paper companions). Apply the chosen register consistently.
+- **Notation**: one symbol table across the suite; equations numbered where used; code comments map variables to symbols.
+- **Figures/tables**: numbered or clearly captioned, localized to the notebook language, no overlapping labels; publication style (`assets/plot_style.py`).
+- **Citations**: only real, verifiable works; verify title/venue/pages/DOI against primary sources before inclusion.
 
-- **Skeleton**: abstract → problem definition (notation table) → method (each section: motivation → numbered equation → code → design notes) → experimental setup (data/protocol/hyperparams/environment) → results → ablation & historical evolution → discussion & limitations → conclusion → references → reproducibility appendix.
-- **Register** (academic default): formal written language; no rhetorical-question titles, no second person, no colloquial metaphors; noun-phrase headings; quantified, scope-limited claims.
-- **Notation**: one symbol table across the suite; equations numbered; code comments map variables to symbols.
-- **Figures/tables**: numbered, self-contained captions, referenced in text; publication style (see Phase 6).
-- **Citations**: only real, verifiable works; verify title/venue/pages/DOI against primary sources before inclusion (Phase 5 re-verifies).
-
-→ Full rules, before/after examples, acceptance checklist: `style-guide.md`
+→ Full academic register rules and checklist: `style-guide.md`
 
 ### Phase 3 — Builder pattern (rigor by construction)
 
-Use the [claim helpers](verification.md#computed-markdown) for the opening summary, quantitative claims and result tables in each new volume. Bind both languages to the same computed fields. Each volume is generated by a builder script that:
+For maintained or bilingual suites, use the [claim helpers](verification.md#computed-markdown) to bind opening summaries, quantitative claims, and result tables to executed values (optional for one-off prototypes). Each volume is generated by a builder script (or executed cleanly via `scripts/lesson.py`) that:
 
 1. embeds **source slices** from the repo — verbatim line ranges (cite file/function/lines/commit SHA) or AST extraction with a logic-equivalence check; stale docstrings get markdown errata, slices stay untouched;
 2. embeds **data** (base64/zlib JSON, npz) from frozen sources, with a hash manifest;
@@ -163,7 +163,7 @@ Use the shared tools from this skill. Embed `assets/plot_style.py` as the figure
 
 ## Adaptation knobs
 
-- **Register**: academic (default) or tutorial — fix in the style contract, apply consistently.
+- **Register**: `tutorial` (question-driven, interactive — default for Quick lessons and developer courses) or `academic` (formal paper companion) — choose once, apply consistently.
 - **Language**: `zh`, `en`, or `both` (bilingual pairs: one truth, two native-register narratives; parity gates in `bilingual.md`). Keep one terminology table across the suite and both locales.
-- **Audience**: internal team (full provenance) vs public (check licensing of embedded data/code first).
+- **Audience**: internal team (full provenance) vs public (check licensing of embedded data/code first; avoid giant uncollapsed code walls).
 - **Suite size**: for a single lesson use [Quick mode](../SKILL.md). Build an overview only for an actual suite.

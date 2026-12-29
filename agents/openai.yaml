@@ -1,4 +1,4 @@
 interface:
   display_name: "Repo to Notebooks"
-  short_description: "Teach a repository with a runnable lesson or course"
-  default_prompt: "Use $repo-to-notebooks to teach one surprising behavior in this repository with an executed example and a short exercise."
+  short_description: "Turn any repository into an interactive, Colab-ready Jupyter lesson or verified course"
+  default_prompt: "Use $repo-to-notebooks to turn one core or surprising behavior in this repository into a runnable, visual Jupyter notebook with source citations and an interactive exercise."

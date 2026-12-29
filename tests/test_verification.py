@@ -66,6 +66,15 @@ class StaticChecks(unittest.TestCase):
                 self.assertFalse(audit(src))
         self.assertFalse(audit(GUARD + "\n    from subprocess import run as r", "r([])"))
         self.assertFalse(audit(GUARD, GUARD + "\n    subprocess.run([])"))
+        # Rebinding inside Colab guard and calling outside must fail
+        self.assertFalse(audit(GUARD + "\n    import subprocess as sp\n    go = sp.run", "go([])"))
+        self.assertFalse(audit("import subprocess as sp\nx, y = print, sp.run", "y([])"))
+        self.assertFalse(audit("import os as o\nfn: object = o.system", "fn('x')"))
+        self.assertFalse(audit("import subprocess as sp\nif flag:\n    go = sp.call\nelse:\n    go = print", "go([])"))
+        # Valid sys/modules alias inside first code cell
+        self.assertTrue(
+            audit("import sys as s, subprocess as p\nif 'google.colab' in s.modules:\n    p.run([])")
+        )
 
     def test_unexecuted_and_warning(self):
         doc = book(GUARD)
@@ -106,6 +115,39 @@ class OutputChecks(unittest.TestCase):
                 after.cells[0].outputs[0].data[mime] = "BBBB"
                 with self.assertRaises(ValueError):
                     compare_outputs(before, after, strict_images=True)
+
+    def test_volatile_ids_normalized_but_data_checked(self):
+        before = book(GUARD)
+        after = copy.deepcopy(before)
+        before.cells[0].outputs = [
+            nb.v4.new_output(
+                "execute_result",
+                execution_count=1,
+                data={
+                    "text/html": '<table id="table4652698368"><tr><td>0.998455</td></tr></table>',
+                    "text/plain": "<Axes at 0x10a2b3c40>",
+                },
+            )
+        ]
+        after.cells[0].outputs = [
+            nb.v4.new_output(
+                "execute_result",
+                execution_count=1,
+                data={
+                    "text/html": '<table id="table9988776655"><tr><td>0.998455</td></tr></table>',
+                    "text/plain": "<Axes at 0x7ffeedcba0>",
+                },
+            )
+        ]
+        compare_outputs(before, after)
+        with self.assertRaises(ValueError):
+            compare_outputs(before, after, normalize_volatile=False)
+        # Mutating an actual table number must still fail!
+        after.cells[0].outputs[0].data["text/html"] = (
+            '<table id="table9988776655"><tr><td>0.998456</td></tr></table>'
+        )
+        with self.assertRaises(ValueError):
+            compare_outputs(before, after)
 
     def test_pair(self):
         left, right = book(GUARD, "print(5)"), book(GUARD, "print(5)")
@@ -199,3 +241,15 @@ class DeliveryChecks(unittest.TestCase):
             with self.assertRaises(FileExistsError):
                 verify(entries, bundle=archive)
             self.assertEqual(original, archive.read_bytes())
+
+    def test_lesson_builder_optional_claims_and_force(self):
+        from scripts.lesson import build as build_lesson
+
+        plain = build_lesson([nb.v4.new_markdown_cell("# Demo"), nb.v4.new_code_cell("print(2 + 2)")])
+        self.assertEqual(plain.cells[1].execution_count, 1)
+        self.assertEqual(plain.cells[1].outputs[0].text, "4\n")
+        with self.assertRaisesRegex(ValueError, "bound opening"):
+            build_lesson(
+                [nb.v4.new_markdown_cell("# Demo"), nb.v4.new_code_cell("print(2 + 2)")],
+                require_claims=True,
+            )

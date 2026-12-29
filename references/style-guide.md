@@ -1,8 +1,11 @@
-# Style Guide — Academic Notebook Contract
+# Style Guide — Narrative & Academic Contract
 
-Fix this contract before writing. Default register: **academic**. A tutorial register is allowed if the audience requires it — choose once, apply consistently, and record the choice in the suite plan.
+Choose a register once before writing and apply it consistently:
 
-**Language mode** (`zh` / `en` / `both`) is fixed here too. The rules below apply to every locale; bilingual pair construction, native-register requirements (no translationese), and parity gates live in `bilingual.md`. English-specific register conventions are in `bilingual.md` §"English academic register specifics".
+- **Tutorial register** (default for [Quick lessons](../SKILL.md), developer onboarding, and the public [gallery](../gallery/README.md)): question-driven titles, direct "Try it" exercises, answer-first pacing, and compact visuals. Still strictly bound by source grounding, non-circular checks, honest scope limits, and real citations.
+- **Academic register** (default for paper companions and formal research suites): formal written prose, noun-phrase headings, no second person or rhetorical-question titles, and the full 10-section skeleton detailed below.
+
+**Language mode** (`zh` / `en` / `both`) is fixed here too. Bilingual pair construction, native-register requirements (no translationese), and parity gates live in `bilingual.md`. English-specific academic conventions are in `bilingual.md` §"English academic register specifics".
 
 ## 1. Reference paradigms
 

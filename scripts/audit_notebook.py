@@ -44,68 +44,118 @@ def cell_texts(cell):
     return texts
 
 
-def colab_test(node):
+def _qualified(node: ast.AST, aliases: dict[str, set[str]]) -> set[str]:
+    if isinstance(node, ast.Name):
+        return aliases.get(node.id, {node.id})
+    if isinstance(node, ast.Attribute):
+        return {f"{name}.{node.attr}" for name in _qualified(node.value, aliases)}
+    if isinstance(node, ast.IfExp):
+        return _qualified(node.body, aliases) | _qualified(node.orelse, aliases)
+    if isinstance(node, ast.NamedExpr):
+        return _qualified(node.value, aliases)
+    return {""}
+
+
+def colab_test(node: ast.AST, aliases: dict[str, set[str]]) -> bool:
     """Only accept a positive membership test required by the true branch."""
     if isinstance(node, ast.BoolOp) and isinstance(node.op, ast.And):
-        return any(colab_test(term) for term in node.values)
+        return any(colab_test(term, aliases) for term in node.values)
     return (
         isinstance(node, ast.Compare)
         and len(node.ops) == 1
         and isinstance(node.ops[0], ast.In)
         and isinstance(node.left, ast.Constant)
         and node.left.value == "google.colab"
-        and isinstance(node.comparators[0], ast.Attribute)
-        and node.comparators[0].attr == "modules"
-        and isinstance(node.comparators[0].value, ast.Name)
-        and node.comparators[0].value.id == "sys"
+        and _qualified(node.comparators[0], aliases) == {"sys.modules"}
+    )
+
+
+def _is_process_name(name: str) -> bool:
+    return (
+        name == "subprocess"
+        or name.startswith("subprocess.")
+        or name in ("os.system", "os.popen")
     )
 
 
 class ProcessCheck(ast.NodeVisitor):
-    """Conservative check for direct process references and common import aliases."""
+    """Track direct process references, import aliases, and variable rebindings across cells."""
 
     def __init__(self):
-        self.process = {"subprocess"}
-        self.os = {"os"}
+        self.aliases: dict[str, set[str]] = {}
         self.guarded = False
         self.has_guard = False
-        self.lines = set()
+        self.lines: set[int] = set()
         self.allowed = False
 
-    def visit_Import(self, node):
-        for alias in node.names:
-            if alias.name in ("os", "subprocess"):
-                names = self.os if alias.name == "os" else self.process
-                names.add(alias.asname or alias.name)
+    def _assign(self, target: ast.AST, value: ast.AST):
+        if isinstance(target, ast.Name):
+            self.aliases[target.id] = _qualified(value, self.aliases)
+        elif (
+            isinstance(target, (ast.Tuple, ast.List))
+            and isinstance(value, (ast.Tuple, ast.List))
+            and len(target.elts) == len(value.elts)
+        ):
+            for left, right in zip(target.elts, value.elts):
+                self._assign(left, right)
+        else:
+            self.visit(target)
 
-    def visit_ImportFrom(self, node):
+    def visit_Import(self, node: ast.Import):
         for alias in node.names:
-            if node.module == "subprocess" or (
-                node.module == "os" and alias.name in ("system", "popen", "*")
-            ):
-                if alias.name == "*":
-                    self.lines.add(node.lineno)
-                self.process.add(alias.asname or alias.name)
+            root = alias.name.split(".")[0]
+            self.aliases[alias.asname or root] = {alias.name if alias.asname else root}
 
-    def visit_If(self, node):
+    def visit_ImportFrom(self, node: ast.ImportFrom):
+        for alias in node.names:
+            if alias.name == "*" and node.module in ("os", "subprocess"):
+                self.lines.add(node.lineno)
+            elif node.module:
+                self.aliases[alias.asname or alias.name] = {f"{node.module}.{alias.name}"}
+
+    def visit_Assign(self, node: ast.Assign):
+        self.visit(node.value)
+        for target in node.targets:
+            self._assign(target, node.value)
+
+    def visit_AnnAssign(self, node: ast.AnnAssign):
+        self.visit(node.annotation)
+        if node.value is not None:
+            self.visit(node.value)
+            self._assign(node.target, node.value)
+
+    def visit_NamedExpr(self, node: ast.NamedExpr):
+        self.visit(node.value)
+        self._assign(node.target, node.value)
+
+    def visit_If(self, node: ast.If):
         self.visit(node.test)
         outer = self.guarded
-        self.guarded = outer or colab_test(node.test)
+        original = self.aliases.copy()
+        self.guarded = outer or colab_test(node.test, self.aliases)
         self.has_guard |= self.guarded
         for stmt in node.body:
             self.visit(stmt)
+        body_aliases = self.aliases
+        self.aliases = original
         self.guarded = outer
         for stmt in node.orelse:
             self.visit(stmt)
+        for key in self.aliases.keys() | body_aliases.keys():
+            self.aliases[key] = self.aliases.get(key, {key}) | body_aliases.get(key, {key})
 
     def _deferred(self, node):
         # A function defined in the branch can be called outside it later.
-        outer = self.guarded
+        outer_guarded = self.guarded
+        outer_aliases = self.aliases
         self.guarded = False
+        self.aliases = outer_aliases.copy()
         self.generic_visit(node)
-        self.guarded = outer
+        self.guarded = outer_guarded
+        self.aliases = outer_aliases
 
-    visit_FunctionDef = visit_AsyncFunctionDef = visit_Lambda = visit_GeneratorExp = _deferred
+    visit_FunctionDef = visit_AsyncFunctionDef = visit_ClassDef = _deferred
+    visit_Lambda = visit_GeneratorExp = _deferred
 
     def reference(self, node):
         if self.guarded:
@@ -113,16 +163,19 @@ class ProcessCheck(ast.NodeVisitor):
         else:
             self.lines.add(node.lineno)
 
-    def visit_Name(self, node):
-        if isinstance(node.ctx, ast.Load) and node.id in self.process:
+    def visit_Call(self, node: ast.Call):
+        if any(_is_process_name(name) for name in _qualified(node.func, self.aliases)):
+            self.reference(node)
+        self.generic_visit(node)
+
+    def visit_Name(self, node: ast.Name):
+        if isinstance(node.ctx, ast.Load) and any(
+            _is_process_name(name) for name in self.aliases.get(node.id, {node.id})
+        ):
             self.reference(node)
 
-    def visit_Attribute(self, node):
-        if (
-            isinstance(node.value, ast.Name)
-            and node.value.id in self.os
-            and node.attr in ("system", "popen")
-        ):
+    def visit_Attribute(self, node: ast.Attribute):
+        if any(_is_process_name(name) for name in _qualified(node, self.aliases)):
             self.reference(node)
         self.generic_visit(node)
 
