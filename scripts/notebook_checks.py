@@ -251,7 +251,7 @@ def mutate_assignments(source: str, overrides: dict) -> str:
 
 
 def verify_exercises(book, *, timeout=600, cold=False, required=False) -> list[tuple[int, int]]:
-    """Run every declared exercise mutation in a clean kernel to catch hardcoded assertions."""
+    """Run every declared exercise mutation across the full notebook to catch hardcoded assertions."""
     found: list[tuple[int, int]] = []
     for i, cell in enumerate(book.cells):
         meta = cell.metadata.get("r2n", {})
@@ -265,7 +265,6 @@ def verify_exercises(book, *, timeout=600, cold=False, required=False) -> list[t
         for idx, overrides in enumerate(specs, 1):
             mutated_src = mutate_assignments(cell.source, overrides)
             sub = copy.deepcopy(book)
-            sub.cells = sub.cells[: i + 1]
             sub.cells[i].source = mutated_src
             try:
                 execute_clean(sub, timeout=timeout, cold=cold)

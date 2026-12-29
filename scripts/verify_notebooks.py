@@ -134,6 +134,8 @@ def verify(
     dump_images=None,
     require_exercises=False,
     source_root=None,
+    require_sources=False,
+    declared_deps=None,
 ):
     if bundle and bundle.exists():
         raise FileExistsError(f"refusing to replace {bundle}")
@@ -141,7 +143,7 @@ def verify(
     for name, raw in entries.items():
         if name.lower().endswith(".ipynb"):
             book = nbformat.reads(raw.decode("utf-8"), as_version=4)
-            if not audit_book(book, name):
+            if not audit_book(book, name, declared_deps=declared_deps):
                 raise ValueError(
                     f"{name}: static FAIL | replay NOT RUN | comparison NOT RUN"
                 )
@@ -195,7 +197,16 @@ def verify(
                 raise ValueError(
                     f"{name}: source citation FAIL | " + "; ".join(src_problems)
                 )
-            print(f"{name}: {len(src_verified)} source citation(s) PASS")
+            if src_verified:
+                print(f"{name}: {len(src_verified)} source citation(s) PASS")
+            else:
+                if require_sources:
+                    raise ValueError(
+                        f"{name}: source citation FAIL | 0 explicit .py citations found (--require-sources)"
+                    )
+                print(f"{name}: 0 explicit .py citations found — NOT CHECKED")
+        elif require_sources:
+            raise ValueError("--require-sources requires --repo or --module")
         if dump_images is not None:
             n_img = _dump_images(fresh, name, Path(dump_images))
             print(f"{name}: dumped {n_img} image(s) to {dump_images}")
@@ -258,6 +269,15 @@ def main():
         "--module",
         help="verify explicit .py source citations in Markdown against an installed Python module",
     )
+    cli.add_argument(
+        "--require-sources",
+        action="store_true",
+        help="fail if --repo/--module finds zero verifiable .py citations",
+    )
+    cli.add_argument(
+        "--declared-deps",
+        help="comma-separated required third-party packages to cross-check against actual AST imports",
+    )
     prose = cli.add_mutually_exclusive_group()
     prose.add_argument(
         "--require-claims",
@@ -301,6 +321,11 @@ def main():
                 raise ValueError(f"repo path not found: {source_root}")
         elif args.module:
             source_root, _ = resolve_module_root(args.module)
+        declared = (
+            [s.strip() for s in args.declared_deps.split(",") if s.strip()]
+            if args.declared_deps is not None
+            else None
+        )
         verify(
             entries,
             bundle=args.bundle,
@@ -314,6 +339,8 @@ def main():
             dump_images=args.dump_images,
             require_exercises=args.require_exercises,
             source_root=source_root,
+            require_sources=args.require_sources,
+            declared_deps=declared,
         )
     except (
         OSError,

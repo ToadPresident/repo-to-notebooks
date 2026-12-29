@@ -18,6 +18,10 @@ from scripts.verify_notebooks import verify
 
 
 SAMPLE_MODULE = """class Scaler:
+    def __init__(self, *, with_mean=True, with_std=True):
+        self.with_mean = with_mean
+        self.with_std = with_std
+
     def fit(self, X, y=None):
         return self.partial_fit(X, y)
 
@@ -45,18 +49,25 @@ class ScoutAndSourcesTests(unittest.TestCase):
             (root / "tests" / "test_core.py").write_text(SAMPLE_TEST, encoding="utf-8")
             (root / "LICENSE").write_text("MIT", encoding="utf-8")
 
-            report = scout(root, ["Scaler.partial_fit", "helper"])
+            report = scout(root, ["Scaler", "Scaler.partial_fit", "helper"])
             self.assertEqual(report["licenses"], ["LICENSE"])
-            pf = report["results"][0]["definitions"][0]
+            # Querying a bare class must also surface its __init__ defaults
+            cls_defs = [d["qualname"] for d in report["results"][0]["definitions"]]
+            self.assertIn("Scaler", cls_defs)
+            self.assertIn("Scaler.__init__", cls_defs)
+            ctor = next(d for d in report["results"][0]["definitions"] if d["qualname"] == "Scaler.__init__")
+            self.assertEqual(ctor["signature"], "(self, *, with_mean=True, with_std=True)")
+
+            pf = report["results"][1]["definitions"][0]
             self.assertEqual(pf["qualname"], "Scaler.partial_fit")
             self.assertEqual(pf["signature"], "(self, X, y=None, copy=True)")
-            self.assertEqual((pf["start"], pf["end"]), (5, 7))
+            self.assertEqual((pf["start"], pf["end"]), (9, 11))
 
-            hp = report["results"][1]["definitions"][0]
+            hp = report["results"][2]["definitions"][0]
             self.assertEqual(hp["signature"], "(x, threshold=0.5, *, exact=False)")
-            self.assertTrue(any("test_helper_default" in t for t in report["results"][1]["tests"]))
+            self.assertTrue(any("test_helper_default" in t for t in report["results"][2]["tests"]))
 
-    def test_source_checker_catches_wrong_enclosing_symbol_and_bad_refs(self):
+    def test_source_checker_catches_wrong_class_spilling_range_and_zero_hits(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             (root / "pkg").mkdir()
@@ -65,7 +76,7 @@ class ScoutAndSourcesTests(unittest.TestCase):
             good = nb.v4.new_notebook(
                 cells=[
                     nb.v4.new_markdown_cell(
-                        "See `partial_fit` (`core.py:6`), `pkg/core.py:10-11`, and `core.py:helper`."
+                        "See `Scaler.partial_fit` (`core.py:10`), `pkg/core.py:14-15`, and `core.py:helper`."
                     )
                 ]
             )
@@ -73,13 +84,18 @@ class ScoutAndSourcesTests(unittest.TestCase):
             self.assertEqual(problems, [])
             self.assertEqual(len(verified), 3)
 
-            # Wrong symbol paired with line 6 (which belongs to partial_fit, not fit)
-            wrong_sym = nb.v4.new_notebook(
-                cells=[nb.v4.new_markdown_cell("Claims `fit` (`core.py:6`) sets scale.")]
-            )
-            problems, _ = check_sources(wrong_sym, root)
-            self.assertEqual(len(problems), 1)
-            self.assertIn("partial_fit", problems[0])
+            # Wrong symbol, wrong class prefix, fabricated class, and spilling line range must all FAIL
+            for text in [
+                "Claims `fit` (`core.py:10`) sets scale.",
+                "Wrong class `OtherScaler.partial_fit` (`core.py:10`).",
+                "Fabricated class `NoSuchClass.partial_fit` (`core.py:10`).",
+                "Fabricated symbol ref `core.py:NoSuchClass.partial_fit`.",
+                "Spilling range `fit` (`core.py:6-11`).",
+            ]:
+                with self.subTest(text=text):
+                    bad = nb.v4.new_notebook(cells=[nb.v4.new_markdown_cell(text)])
+                    problems, _ = check_sources(bad, root)
+                    self.assertEqual(len(problems), 1)
 
             # Missing file, out-of-bounds line, missing symbol
             bad_refs = nb.v4.new_notebook(
@@ -91,6 +107,21 @@ class ScoutAndSourcesTests(unittest.TestCase):
             )
             problems, _ = check_sources(bad_refs, root)
             self.assertEqual(len(problems), 3)
+
+            # Zero citations must NOT print PASS and must fail when require_sources=True
+            no_cites = build([nb.v4.new_markdown_cell("# Plain"), nb.v4.new_code_cell("print(1)")])
+            buf = io.StringIO()
+            with contextlib.redirect_stdout(buf):
+                verify({"plain.ipynb": nb.writes(no_cites).encode()}, source_root=root)
+            self.assertIn("NOT CHECKED", buf.getvalue())
+            self.assertNotIn("0 source citation(s) PASS", buf.getvalue())
+            with self.assertRaisesRegex(ValueError, "0 explicit .py citations"):
+                with contextlib.redirect_stdout(io.StringIO()):
+                    verify(
+                        {"plain.ipynb": nb.writes(no_cites).encode()},
+                        source_root=root,
+                        require_sources=True,
+                    )
 
 
 class ExerciseMutationTests(unittest.TestCase):
@@ -134,6 +165,17 @@ class ExerciseMutationTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "exercise mutation #1"):
             verify_exercises(broken)
 
+        # 3. Broken downstream cell: exercise itself passes, but a later cell hardcodes default output
+        downstream_broken = build(
+            [
+                nb.v4.new_markdown_cell("# Downstream break"),
+                exercise("x = 2\ny = 2 * x\nassert y == 2 * x", try_values=[{"x": 3}]),
+                nb.v4.new_code_cell("assert y == 4  # breaks when x becomes 3"),
+            ]
+        )
+        with self.assertRaisesRegex(ValueError, "exercise mutation #1"):
+            verify_exercises(downstream_broken)
+
     def test_bilingual_pair_checks_exercise_mutations_match(self):
         zh = nb.v4.new_notebook(
             cells=[
@@ -150,11 +192,11 @@ class ExerciseMutationTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "exercise mutations differ"):
             check_pair(zh, en)
 
-    def test_audit_reports_third_party_imports(self):
+    def test_audit_reports_and_checks_declared_third_party_imports(self):
         doc = nb.v4.new_notebook(
             cells=[
                 nb.v4.new_code_cell(
-                    'import sys\nif "google.colab" in sys.modules:\n    import colab_only_pkg\nimport json\nimport numpy as np',
+                    'import sys\nif "google.colab" in sys.modules:\n    import colab_only_pkg\nimport json\nimport numpy as np\nimport sklearn',
                     execution_count=1,
                 )
             ]
@@ -163,6 +205,24 @@ class ExerciseMutationTests(unittest.TestCase):
         with contextlib.redirect_stdout(buf):
             self.assertTrue(audit_book(doc, "imports.ipynb"))
         out = buf.getvalue()
-        self.assertIn("imports: numpy", out)
+        self.assertIn("imports: numpy, sklearn", out)
         self.assertNotIn("colab_only_pkg", out)
         self.assertNotIn("json", out)
+
+        # Matching declared required deps (with PyPI dist name mapping) PASSES
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertTrue(audit_book(doc, "ok.ipynb", declared_deps=["numpy", "scikit-learn==1.6.1"]))
+
+        # Declaring sklearn as optional while importing it unconditionally MUST FAIL
+        doc.metadata["r2n_deps"] = {"required": ["numpy"], "optional": ["scikit-learn"]}
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            self.assertFalse(audit_book(doc, "contradiction.ipynb"))
+        self.assertIn("declared optional but imported unconditionally", buf.getvalue())
+
+        # Missing required dep MUST FAIL
+        doc.metadata["r2n_deps"] = {"required": ["numpy"], "optional": []}
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            self.assertFalse(audit_book(doc, "missing_dep.ipynb"))
+        self.assertIn("missing from declared required dependencies", buf.getvalue())

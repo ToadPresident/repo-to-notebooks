@@ -135,10 +135,12 @@ def micrograd(lang, say):
         md(
             say(
                 "## 1　固定同一批双月数据\n\n"
-                "使用 `karpathy/micrograd` 的 `Value`（`engine.py`）和 `MLP`（`nn.py`）执行一次全批量更新。"
+                "使用 `karpathy/micrograd` 的 `Value` (`micrograd/engine.py:2-94`)、`Value.backward` (`micrograd/engine.py:54-70`) "
+                "和 `MLP` (`micrograd/nn.py:45-60`) 执行一次全批量更新。"
                 "数据由 scikit-learn `make_moons(n_samples=100, noise=0.1)`、NumPy 种子 `1337` 生成，标签映射为 ±1。",
                 "## 1　Hold one two-moons batch fixed\n\n"
-                "We run one full-batch step with `Value` (`engine.py`) and `MLP` (`nn.py`) from `karpathy/micrograd`. "
+                "We run one full-batch step with `Value` (`micrograd/engine.py:2-94`), `Value.backward` (`micrograd/engine.py:54-70`), "
+                "and `MLP` (`micrograd/nn.py:45-60`) from `karpathy/micrograd`. "
                 "The 100 points come from scikit-learn `make_moons(n_samples=100, noise=0.1)` with NumPy seed `1337` and labels in ±1.",
             )
         ),
@@ -299,11 +301,11 @@ def ruptures(lang, say):
         md(
             say(
                 "## 1　固定搜索规则（区分库默认与本例设置）\n\n"
-                "`ruptures.Pelt` 的库默认参数为 `min_size=2, jump=5`；本例显式设 `jump=1` 逐点搜索，罚项 `pen=1`。"
-                "段代价采用 `CostL2`（段内残差平方和）加每次分段罚项 `pen`。输出列表中最后一个数 `5` 是序列长度，不算内部变点。",
+                "`Pelt.__init__` (`src/ruptures/detection/pelt.py:18-37`) 的库默认参数为 `min_size=2, jump=5`；本例显式设 `jump=1` 逐点搜索，罚项 `pen=1`。"
+                "段代价采用 `CostL2` (`src/ruptures/costs/costl2.py:8-50`)（段内残差平方和）加每次分段罚项 `pen`。输出列表中最后一个数 `5` 是序列长度，不算内部变点。",
                 "## 1　Fix the search rules (library defaults vs example settings)\n\n"
-                "`ruptures.Pelt` defaults to `min_size=2, jump=5`; here we explicitly set `jump=1` to evaluate "
-                "every grid point with penalty `pen=1` and `CostL2` (within-segment sum of squared deviations). "
+                "`Pelt.__init__` (`src/ruptures/detection/pelt.py:18-37`) defaults to `min_size=2, jump=5`; here we explicitly set `jump=1` to evaluate "
+                "every grid point with penalty `pen=1` and `CostL2` (`src/ruptures/costs/costl2.py:8-50`, within-segment sum of squared deviations). "
                 "The final entry `5` is the sequence length, not an interior changepoint.",
             )
         ),
@@ -412,11 +414,11 @@ _show_checked(fig)"""
         md(
             say(
                 "## 3　剪枝在哪一步排除了整段？（附练习）\n\n"
-                "在 `Pelt._seg`（`detection/pelt.py`）推进到终点 `4` 时，前缀 `[0, 4)` 的代价 `3.75` 大于 `[0, 2) + [2, 4) + pen = 3.50`，"
+                "在 `Pelt._seg` (`src/ruptures/detection/pelt.py:39-86`) 推进到终点 `4` 时，前缀 `[0, 4)` 的代价 `3.75` 大于 `[0, 2) + [2, 4) + pen = 3.50`，"
                 "起点 `0` 因此被剪掉；随后到达终点 `5` 时，`min_size=2` 不允许长度为 1 的尾段，整段 `[0, 5)` 就再也无法构造。\n\n"
                 "**试一试**：把下面的 `pen` 改成 `2` 或 `0.5`，观察 PELT 是否与穷举最优重新一致。",
                 "## 3　Where did pruning drop the whole segment? (Try it)\n\n"
-                "In `Pelt._seg` (`detection/pelt.py`), when the loop reaches endpoint `4`, prefix `[0, 4)` costs `3.75`, "
+                "In `Pelt._seg` (`src/ruptures/detection/pelt.py:39-86`), when the loop reaches endpoint `4`, prefix `[0, 4)` costs `3.75`, "
                 "which exceeds `score([2, 4], 1) + 1 = 3.50`, so start `0` is pruned. At endpoint `5`, `min_size=2` "
                 "forbids a 1-point tail, making `[0, 5)` unreachable.\n\n"
                 "**Try it**: change `pen` below to `2` or `0.5` and check when PELT matches the exhaustive optimum again.",
@@ -670,10 +672,10 @@ assert np.allclose((U.T @ U) / N, np.eye(3), atol=1e-12)"""),
         md(
             say(
                 "## 2　跨过 `σ_crit ≈ 3.775` 的断崖与下游 PCA 劫持\n\n"
-                "构造 3 列互不正交相关的单位特征：第 0 列是毫秒时间戳，第 1、2 列是标准正态信号。分别测试略低于阈值（`std = 3.70`）、"
+                "构造 3 列两两正交的单位特征：第 0 列是毫秒时间戳，第 1、2 列是标准正态信号。分别测试略低于阈值（`std = 3.70`）、"
                 "预减偏置后（`offset = 0`）和略高于阈值（`std = 3.85`），并与解析公式 $\\sigma^2 / (\\sigma^2 + 2)$ 独立交叉核对。",
                 "## 2　Cross the `σ_crit ≈ 3.775` cliff and watch PCA get hijacked\n\n"
-                "We combine one millisecond timestamp column with two orthogonal unit-variance signal columns. "
+                "We combine one millisecond timestamp column with two pairwise-orthogonal unit-variance signal columns. "
                 "Compare just below the cliff (`std = 3.70`), pre-centered (`offset = 0`), and just above (`std = 3.85`), "
                 "cross-checking PCA against the exact analytical ratio $\\sigma^2 / (\\sigma^2 + 2)$.",
             )
@@ -929,6 +931,8 @@ def generate(root, out):
                 )
             )
             doc = build(cells, cold=True, require_claims=True)
+            req_deps = [d.strip() for d in deps.split(",") if d.strip()]
+            doc.metadata["r2n_deps"] = {"required": req_deps, "optional": []}
             pair.append(doc)
             file = out / f"{author.__name__}.{lang}.ipynb"
             nb.write(doc, file)

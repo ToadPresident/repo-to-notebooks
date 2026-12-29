@@ -3,7 +3,7 @@ name: repo-to-notebooks
 description: "Turn any code or research repository into an interactive, Colab-ready Jupyter lesson or reproducible multi-notebook course. Use when teaching an algorithm or codebase from source, building a paper companion, explaining a surprising behavior with runnable experiments, or shipping bilingual (zh/en) notebooks that pass clean-room replay, source-citation grounding, and exercise mutation tests."
 license: MIT
 metadata:
-  version: "1.6.0"
+  version: "1.6.1"
 ---
 
 # Repo to notebooks
@@ -27,8 +27,8 @@ Choose the smallest deliverable that answers the user's request. Match their lan
 Replace `<skill>` with this skill's directory. Requires Python 3.11+ with `nbformat`, `nbclient`, and `ipykernel`. Run only trusted code.
 
 ```bash
-# 1. Inspect exact line ranges, library defaults, and upstream tests in <0.2s:
-python <skill>/scripts/scout.py <repo> --symbol MyClass.method
+# 1. Inspect exact line ranges, library defaults (incl. __init__), and upstream tests:
+python <skill>/scripts/scout.py <repo> --symbol MyClass
 # Or for an installed library:
 python <skill>/scripts/scout.py --module sklearn.preprocessing._data --symbol StandardScaler
 
@@ -37,11 +37,11 @@ python <skill>/scripts/lesson.py build.py --out lesson.ipynb --force
 # Or pass an existing .ipynb directly:
 python <skill>/scripts/lesson.py draft.ipynb --out lesson.ipynb --force
 
-# 3. Verify portability, cold replay, exercise mutations, source citations & dump charts:
-python <skill>/scripts/verify_notebooks.py --cold --repo <repo> --dump-images /tmp/nb_figs lesson.ipynb
+# 3. Verify portability, dependency declarations, cold replay, full-notebook exercise mutations, and source citations:
+python <skill>/scripts/verify_notebooks.py --cold --repo <repo> --require-sources --dump-images /tmp/nb_figs lesson.ipynb
 ```
 
-*Note: `verify_notebooks.py` prints advisory `note` lines (non-fatal) if a notebook omits a Colab guard or badge, and lists all unconditional third-party imports so you can cross-check your prose dependency list.*
+*Note: `verify_notebooks.py` prints advisory `note` lines (non-fatal) if a notebook omits a Colab guard or badge, lists all unconditional third-party imports, and checks them against `metadata.r2n_deps` or `--declared-deps` when supplied.*
 
 ## Optional rigor add-ons (use when needed, not as default tax)
 

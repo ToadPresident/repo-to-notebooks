@@ -64,10 +64,17 @@ def _index_repo_files(root: Path) -> dict[str, list[Path]]:
 
 
 def _enclosing_symbols(entries: list[dict], start: int, end: int) -> list[dict]:
-    """Return all AST definitions overlapping [start, end], innermost last."""
-    hits = [e for e in entries if e["start"] <= end and e["end"] >= start]
+    """Return all AST definitions that fully contain [start, end], innermost last."""
+    hits = [e for e in entries if e["start"] <= start and end <= e["end"]]
     hits.sort(key=lambda e: (e["end"] - e["start"]), reverse=True)
     return hits
+
+
+def _symbol_matches(sym: str, entries: list[dict]) -> bool:
+    """Match dotted Class.method strictly by qualname; bare names match name or qualname."""
+    if "." in sym:
+        return any(e["qualname"] == sym for e in entries)
+    return any(e["name"] == sym or e["qualname"] == sym for e in entries)
 
 
 def check_sources(book, root: Path) -> tuple[list[str], list[str]]:
@@ -110,17 +117,17 @@ def check_sources(book, root: Path) -> tuple[list[str], list[str]]:
                 if start < 1 or end > n_lines or start > end:
                     continue
                 enclosing = _enclosing_symbols(entries, start, end)
-                names = {e["name"] for e in enclosing} | {e["qualname"] for e in enclosing}
-                short = sym.split(".")[-1]
-                if sym in names or short in names:
+                if _symbol_matches(sym, enclosing):
                     matched_any = True
                     verified.append(f"{fname}:{start}" + (f"-{end}" if e_str else "") + f" ({sym})")
                     break
                 actual_syms.extend(e["qualname"] for e in enclosing[-2:])
             if not matched_any:
-                where = ", ".join(dict.fromkeys(actual_syms)) or "module top-level"
+                where = ", ".join(dict.fromkeys(actual_syms)) or "module top-level / spans multiple definitions"
                 problems.append(
-                    f"cell [{idx}]: `{sym}` does not match `{fname}:{start}` (enclosing: {where})"
+                    f"cell [{idx}]: `{sym}` does not enclose `{fname}:{start}"
+                    + (f"-{end}" if e_str else "")
+                    + f"` (enclosing: {where})"
                 )
 
         # 2. Standalone file.py:line(-end) citations
@@ -161,8 +168,7 @@ def check_sources(book, root: Path) -> tuple[list[str], list[str]]:
             found = False
             for path in candidates:
                 _, entries = _file_info(path)
-                names = {e["name"] for e in entries} | {e["qualname"] for e in entries}
-                if sym in names or sym.split(".")[-1] in names:
+                if _symbol_matches(sym, entries):
                     found = True
                     verified.append(f"{fname}:{sym}")
                     break
@@ -178,6 +184,11 @@ def main() -> int:
     src.add_argument("--repo", type=Path, help="local repository directory or .py file")
     src.add_argument("--module", help="installed Python package/module name")
     cli.add_argument("notebooks", nargs="+", help="notebook path(s) or glob pattern(s)")
+    cli.add_argument(
+        "--require-citations",
+        action="store_true",
+        help="fail if a notebook has zero explicit .py citations",
+    )
     args = cli.parse_args()
     try:
         if args.module:
@@ -204,6 +215,12 @@ def main() -> int:
             ok = False
             continue
         problems, verified = check_sources(book, root)
+        if not verified and not problems:
+            print(f"== {p}: 0 explicit .py citations found — NOT CHECKED")
+            if args.require_citations:
+                print("  FAIL  no verifiable .py citations found (--require-citations)")
+                ok = False
+            continue
         print(f"== {p}: {len(verified)} source citation(s) verified")
         for v in verified:
             print(f"  ok    {v}")

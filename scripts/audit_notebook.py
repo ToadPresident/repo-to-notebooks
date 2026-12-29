@@ -30,6 +30,23 @@ PLATFORM_PATTERNS = {
 }
 ENCODING_RE = re.compile(r"\bopen\(|\.read_text\(\s*\)")
 GLYPH_RE = re.compile(r"Glyph|findfont")
+DIST_TO_IMPORT = {
+    "scikit-learn": "sklearn",
+    "pillow": "PIL",
+    "pyyaml": "yaml",
+    "beautifulsoup4": "bs4",
+    "opencv-python": "cv2",
+    "python-dateutil": "dateutil",
+}
+
+
+def normalize_dep_import(spec: str) -> str:
+    """Map a requirement string like 'scikit-learn==1.6.1' to its root import name."""
+    raw = re.split(r"[<>=!~;\[\s]", spec.strip(), maxsplit=1)[0]
+    lower = raw.lower()
+    if lower in DIST_TO_IMPORT:
+        return DIST_TO_IMPORT[lower]
+    return lower.replace("-", "_")
 
 
 def cell_texts(cell):
@@ -194,16 +211,16 @@ class ProcessCheck(ast.NodeVisitor):
         self.generic_visit(node)
 
 
-def audit(path: str) -> bool:
+def audit(path: str, *, declared_deps: list[str] | None = None) -> bool:
     try:
         book = nbformat.read(path, as_version=4)
     except (OSError, ValueError, nbformat.ValidationError) as exc:
         print(f"  FAIL  {path}: {exc}")
         return False
-    return audit_book(book, path)
+    return audit_book(book, path, declared_deps=declared_deps)
 
 
-def audit_book(nb, path: str) -> bool:
+def audit_book(nb, path: str, *, declared_deps: list[str] | None = None) -> bool:
     problems: list[str] = []
     notes: list[str] = []
 
@@ -260,6 +277,29 @@ def audit_book(nb, path: str) -> bool:
     if "COLAB_URL_PLACEHOLDER" not in head and "colab.research.google.com" not in head:
         notes.append("no Colab badge/placeholder in header")
 
+    meta_deps = nb.metadata.get("r2n_deps")
+    req_list: list[str] | None = None
+    opt_list: list[str] = []
+    if declared_deps is not None:
+        req_list = list(declared_deps)
+    if isinstance(meta_deps, dict):
+        if req_list is None and isinstance(meta_deps.get("required"), list):
+            req_list = list(meta_deps["required"])
+        if isinstance(meta_deps.get("optional"), list):
+            opt_list = list(meta_deps["optional"])
+    if req_list is not None or opt_list:
+        req_imports = {normalize_dep_import(d) for d in (req_list or []) if d.strip()}
+        opt_imports = {normalize_dep_import(d) for d in opt_list if d.strip()}
+        for imp in sorted(processes.third_party_imports):
+            if imp in opt_imports and imp not in req_imports:
+                problems.append(
+                    f"dependency mismatch: '{imp}' is declared optional but imported unconditionally"
+                )
+            elif req_list is not None and imp not in req_imports:
+                problems.append(
+                    f"dependency mismatch: unconditional third-party import '{imp}' missing from declared required dependencies"
+                )
+
     print(f"== {path}: {len(nb.cells)} cells ({len(code_cells)} code), {n_images} figures")
     for p in problems:
         print(f"  FAIL  {p}")
@@ -286,9 +326,17 @@ def main() -> int:
     if len(sys.argv) < 2:
         print(__doc__)
         return 2
+    declared: list[str] | None = None
+    args = list(sys.argv[1:])
+    if len(args) >= 2 and args[0] == "--declared-deps":
+        declared = [s.strip() for s in args[1].split(",") if s.strip()]
+        args = args[2:]
+    if not args:
+        print(__doc__)
+        return 2
     ok = True
-    for path in _expand_paths(sys.argv[1:]):
-        ok = audit(path) and ok
+    for path in _expand_paths(args):
+        ok = audit(path, declared_deps=declared) and ok
     print("Static audit only. Replay and output comparison: NOT RUN.")
     return 0 if ok else 1
 

@@ -67,9 +67,9 @@ Plain prompts—especially on fast/lightweight models—consistently fail in fiv
 
 | Common failure in AI-generated notebooks | Mechanical gate in `repo-to-notebooks` |
 |---|---|
-| **Wrong line numbers, defaults, or misattributed symbols** | `scripts/scout.py` extracts exact `file:start-end` & verbatim defaults via AST; `verify_notebooks.py --repo / --module` verifies every `.py:line` and `` `symbol` (`file.py:line`) `` citation against the real AST |
-| **"Try it" exercises that crash when readers change the parameter** | **Automated exercise mutation testing**: `exercise(..., try_values=[...])` mutates top-level parameters via AST and re-executes in a clean kernel—hardcoded default assertions fail loudly |
-| **Giant source walls or broken local-checkout imports** | Clean-room cold replay in an empty directory (`verify_notebooks.py --cold`), plus automatic third-party import inventory in `audit_notebook.py` |
+| **Wrong line numbers, defaults, or misattributed symbols** | `scripts/scout.py` extracts exact `file:start-end` & verbatim defaults (including `__init__` when querying a class); `verify_notebooks.py --repo / --module --require-sources` strictly validates `.py:line`, full containment of ranges, and exact `Class.method` qualnames against the real AST |
+| **"Try it" exercises that crash when readers change the parameter** | **Full-notebook exercise mutation testing**: `exercise(..., try_values=[...])` mutates top-level parameters via AST and re-executes the entire notebook in a clean kernel—hardcoded assertions in the exercise *or* downstream cells fail loudly |
+| **Dependency contradictions or broken local-checkout imports** | Clean-room cold replay in an empty directory (`verify_notebooks.py --cold`), plus AST third-party import inventory checked against declared required/optional dependencies (`metadata.r2n_deps` or `--declared-deps`) |
 | **Colab / Windows / CJK plotting glitches** | AST-checked Colab guard (tracks import & rebinding aliases), Windows shell glob support, UTF-8 checks, and CJK font chain + fail-fast glyph gate (`assets/plot_style.py`) |
 | **Silent prose-vs-code drift in maintained or bilingual notebooks** | Optional **Computed Markdown** (`claims.py`) binds summaries, tables, and comparisons (`higher / lower / equal`) to executed scalars, plus bilingual AST parity |
 
@@ -82,7 +82,7 @@ Requires Python 3.11+ with `nbformat`, `nbclient`, and `ipykernel` (with a match
 ```bash
 python -m pip install nbformat nbclient ipykernel
 
-# 1. Scout exact source ranges, library defaults, and upstream tests in <0.2s
+# 1. Scout exact source ranges, library defaults, and upstream tests
 python scripts/scout.py --module sklearn.preprocessing._data --symbol StandardScaler --symbol _is_constant_feature
 
 # 2. Start from a minimal builder (or execute any existing .ipynb cleanly)

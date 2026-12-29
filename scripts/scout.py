@@ -37,6 +37,15 @@ SKIP_DIRS = {
     "site-packages",
 }
 
+IMPORT_TO_DIST = {
+    "sklearn": "scikit-learn",
+    "PIL": "pillow",
+    "yaml": "pyyaml",
+    "cv2": "opencv-python",
+    "bs4": "beautifulsoup4",
+    "dateutil": "python-dateutil",
+}
+
 
 def _format_arg(arg: ast.arg, default: ast.expr | None) -> str:
     text = arg.arg
@@ -86,38 +95,41 @@ def index_file(path: Path, base: Path) -> list[dict]:
     entries: list[dict] = []
     for node in tree.body:
         if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            start = min([node.lineno] + [d.lineno for d in node.decorator_list])
             entries.append(
                 {
                     "kind": "function",
                     "name": node.name,
                     "qualname": node.name,
                     "file": rel,
-                    "start": node.lineno,
+                    "start": start,
                     "end": node.end_lineno or node.lineno,
                     "signature": format_signature(node),
                 }
             )
         elif isinstance(node, ast.ClassDef):
+            start = min([node.lineno] + [d.lineno for d in node.decorator_list])
             entries.append(
                 {
                     "kind": "class",
                     "name": node.name,
                     "qualname": node.name,
                     "file": rel,
-                    "start": node.lineno,
+                    "start": start,
                     "end": node.end_lineno or node.lineno,
                     "signature": "",
                 }
             )
             for item in node.body:
                 if isinstance(item, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                    mstart = min([item.lineno] + [d.lineno for d in item.decorator_list])
                     entries.append(
                         {
                             "kind": "method",
                             "name": item.name,
                             "qualname": f"{node.name}.{item.name}",
                             "file": rel,
-                            "start": item.lineno,
+                            "start": mstart,
                             "end": item.end_lineno or item.lineno,
                             "signature": format_signature(item),
                         }
@@ -166,8 +178,9 @@ def resolve_module_root(module_name: str) -> tuple[Path, str]:
     root = origin.parent if origin.name == "__init__.py" else origin
     top = module_name.split(".")[0]
     version = ""
+    dist_name = IMPORT_TO_DIST.get(top, top)
     try:
-        version = importlib.metadata.version(top)
+        version = importlib.metadata.version(dist_name)
     except importlib.metadata.PackageNotFoundError:
         dists = importlib.metadata.packages_distributions().get(top, [])
         if dists:
@@ -212,7 +225,19 @@ def scout(
         all_entries.extend(index_file(path, root))
 
     matched: list[dict] = []
+    test_files = list(files)
+    if root.is_file():
+        sibling_tests = root.parent / "tests"
+        if sibling_tests.is_dir():
+            test_files.extend(_iter_py_files(sibling_tests))
+    test_base = root.parent if root.is_file() else root
+
     if symbols:
+        init_by_class = {
+            (e["file"], e["qualname"][:-9]): e
+            for e in all_entries
+            if e["kind"] == "method" and e["name"] == "__init__"
+        }
         for sym in symbols:
             if "." in sym:
                 hits = [e for e in all_entries if e["qualname"] == sym]
@@ -220,11 +245,25 @@ def scout(
                 hits = [e for e in all_entries if e["name"] == sym or e["qualname"] == sym]
             # Prefer non-test definitions first.
             hits.sort(key=lambda e: (_is_test_path(e["file"]), e["file"], e["start"]))
+            expanded: list[dict] = []
+            seen: set[tuple[str, int, str]] = set()
+            for h in hits[:12]:
+                key = (h["file"], h["start"], h["qualname"])
+                if key not in seen:
+                    seen.add(key)
+                    expanded.append(h)
+                if h["kind"] == "class":
+                    ctor = init_by_class.get((h["file"], h["qualname"]))
+                    if ctor:
+                        ckey = (ctor["file"], ctor["start"], ctor["qualname"])
+                        if ckey not in seen:
+                            seen.add(ckey)
+                            expanded.append(ctor)
             matched.append(
                 {
                     "query": sym,
-                    "definitions": hits[:12],
-                    "tests": find_tests(files, root, sym, limit=max_tests),
+                    "definitions": expanded,
+                    "tests": find_tests(test_files, test_base, sym, limit=max_tests),
                 }
             )
     else:
