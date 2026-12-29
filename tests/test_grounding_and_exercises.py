@@ -226,3 +226,157 @@ class ExerciseMutationTests(unittest.TestCase):
         with contextlib.redirect_stdout(buf):
             self.assertFalse(audit_book(doc, "missing_dep.ipynb"))
         self.assertIn("missing from declared required dependencies", buf.getvalue())
+
+    def test_audit_rejects_unexpected_stderr_but_allows_font_notice(self):
+        from scripts.audit_notebook import FONT_NOTICE
+
+        clean = nb.v4.new_notebook(
+            cells=[
+                nb.v4.new_code_cell(
+                    "print('ok')",
+                    execution_count=1,
+                    outputs=[nb.v4.new_output("stream", name="stderr", text=FONT_NOTICE + "\n")],
+                )
+            ]
+        )
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertTrue(audit_book(clean, "font_notice_ok.ipynb"))
+
+        noisy = nb.v4.new_notebook(
+            cells=[
+                nb.v4.new_code_cell(
+                    "float([1.0])",
+                    execution_count=1,
+                    outputs=[
+                        nb.v4.new_output(
+                            "stream",
+                            name="stderr",
+                            text="/tmp/ipykernel_123/cell.py:1: DeprecationWarning: scalar conversion\n",
+                        )
+                    ],
+                )
+            ]
+        )
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            self.assertFalse(audit_book(noisy, "depwarn.ipynb"))
+        self.assertIn("unexpected stderr output", buf.getvalue())
+
+    def test_audit_font_placement_and_cjk_disclosure(self):
+        # 1. Top-level font assertion before plotting must FAIL
+        preplot = nb.v4.new_notebook(
+            cells=[
+                nb.v4.new_markdown_cell("# 讲义\n依赖：需安装中文字体。"),
+                nb.v4.new_code_cell('assert fonts, "未找到中文字体"', execution_count=1),
+                nb.v4.new_code_cell("def stage1(x): return x", execution_count=2),
+            ]
+        )
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            self.assertFalse(audit_book(preplot, "preplot.ipynb"))
+        self.assertIn("top-level font/glyph assertion before plotting", buf.getvalue())
+
+        # 2. CJK notebook with glyph gate inside plotting helper but NO font disclosure must FAIL
+        undisclosed = nb.v4.new_notebook(
+            cells=[
+                nb.v4.new_markdown_cell("# 中文讲义\n依赖：numpy、matplotlib。"),
+                nb.v4.new_code_cell(
+                    'def check_fig(fig):\n    assert not bad, "Glyph missing"\n'
+                    'label = "中文标题"',
+                    execution_count=1,
+                ),
+            ]
+        )
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            self.assertFalse(audit_book(undisclosed, "undisclosed.ipynb"))
+        self.assertIn("undeclared system CJK font dependency", buf.getvalue())
+
+        # 3. Documenting the CJK font prerequisite in Markdown makes it PASS
+        undisclosed.cells[0].source += "\n绘图需系统已安装中文字体（Linux 可用 `fonts-noto-cjk`）。"
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertTrue(audit_book(undisclosed, "disclosed.ipynb"))
+
+        # 4. English locale notebook using shared glyph helper does NOT need a CJK font note
+        en_book = nb.v4.new_notebook(
+            cells=[
+                nb.v4.new_markdown_cell("# English lesson\nDeps: numpy, matplotlib."),
+                nb.v4.new_code_cell("LANG = 'en'", execution_count=1, metadata={"r2n": {"role": "locale"}}),
+                nb.v4.new_code_cell(
+                    'def check_fig(fig):\n    assert not bad, "Glyph missing"',
+                    execution_count=2,
+                ),
+            ]
+        )
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertTrue(audit_book(en_book, "en_ok.ipynb"))
+
+    def test_audit_catches_prose_optional_dependency_contradiction(self):
+        # Chinese contradiction (matches v1.4.0 classify-06)
+        zh_bad = nb.v4.new_notebook(
+            cells=[
+                nb.v4.new_markdown_cell("若不安装 matplotlib，可跳过绘图单元，其余单元照常运行。"),
+                nb.v4.new_code_cell("import matplotlib.pyplot as plt", execution_count=1),
+            ]
+        )
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            self.assertFalse(audit_book(zh_bad, "zh_contra.ipynb"))
+        self.assertIn("dependency contradiction", buf.getvalue())
+
+        # English contradiction
+        en_bad = nb.v4.new_notebook(
+            cells=[
+                nb.v4.new_markdown_cell("Matplotlib is optional; without matplotlib you can skip plotting."),
+                nb.v4.new_code_cell("import matplotlib.pyplot as plt", execution_count=1),
+            ]
+        )
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            self.assertFalse(audit_book(en_bad, "en_contra.ipynb"))
+        self.assertIn("dependency contradiction", buf.getvalue())
+
+        # Non-contradictory prose (Colab optional setup / explicit required note) PASSES
+        ok_doc = nb.v4.new_notebook(
+            cells=[
+                nb.v4.new_markdown_cell(
+                    "Optional Colab setup installs matplotlib. Locally, matplotlib is required, not optional."
+                ),
+                nb.v4.new_code_cell("import matplotlib.pyplot as plt", execution_count=1),
+            ]
+        )
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertTrue(audit_book(ok_doc, "ok_prose.ipynb"))
+
+    def test_plot_style_strict_and_headless_optout(self):
+        import os
+        import warnings
+        from assets.plot_style import assert_no_glyph_warnings
+
+        class _FakeCanvas:
+            def draw(self):
+                warnings.warn("Glyph 20013 missing from font(s) DejaVu Sans.")
+
+        class _FakeFig:
+            canvas = _FakeCanvas()
+
+        with self.assertRaisesRegex(AssertionError, "Missing glyph"):
+            assert_no_glyph_warnings(_FakeFig(), strict=True)
+
+        with warnings.catch_warnings(record=True) as caught:
+            warnings.simplefilter("always")
+            assert_no_glyph_warnings(_FakeFig(), strict=False)
+        self.assertTrue(any("Missing glyph" in str(w.message) for w in caught))
+
+        prev = os.environ.get("R2N_ALLOW_MISSING_CJK")
+        os.environ["R2N_ALLOW_MISSING_CJK"] = "1"
+        try:
+            with warnings.catch_warnings(record=True) as caught:
+                warnings.simplefilter("always")
+                assert_no_glyph_warnings(_FakeFig())
+            self.assertTrue(any("Missing glyph" in str(w.message) for w in caught))
+        finally:
+            if prev is None:
+                os.environ.pop("R2N_ALLOW_MISSING_CJK", None)
+            else:
+                os.environ["R2N_ALLOW_MISSING_CJK"] = prev

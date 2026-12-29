@@ -1,10 +1,15 @@
 """Publication-quality figure helpers for self-contained notebooks.
 
 Embed this cell (identically) in every volume before the first plotting cell.
-Cross-platform CJK font chain + colorblind-safe palette + quality gates.
+Never put a top-level CJK font assertion before core computation cells; keep
+font selection non-crashing in pub_style() and check glyphs when rendering
+figures. When plotting CJK text with assert_no_glyph_warnings(), document the
+system CJK font prerequisite (e.g., fonts-noto-cjk on Linux) in the notebook's
+environment/dependency section.
 No project-specific names: configure SEMANTIC_COLORS for your domain.
 """
 import io
+import os
 import pathlib
 import platform
 import warnings
@@ -15,18 +20,22 @@ from IPython.display import Image, display
 
 # --- Cross-platform CJK font chain (runtime picks the first registered) ---
 _CJK_CANDIDATES = [
-    "PingFang SC", "Heiti SC",                      # macOS
-    "Microsoft YaHei",                              # Windows
-    "Noto Sans CJK SC", "Source Han Sans SC", "WenQuanYi Micro Hei",  # Linux
+    "PingFang SC", "Heiti SC", "Hiragino Sans GB", "STHeiti",  # macOS
+    "Microsoft YaHei", "SimHei",                               # Windows
+    "Noto Sans CJK SC", "Noto Sans SC", "Source Han Sans SC",  # Linux
+    "WenQuanYi Micro Hei", "WenQuanYi Zen Hei",                # Linux fallback
 ]
 _CJK_FALLBACKS = ["Arial Unicode MS"]               # broad fallback after native files
 _FONT_FILES = {
     "Darwin": ["/System/Library/Fonts/PingFang.ttc",
                "/System/Library/Fonts/STHeiti Light.ttc",
                "/Library/Fonts/Arial Unicode.ttf"],
-    "Windows": ["C:/Windows/Fonts/msyh.ttc", "C:/Windows/Fonts/simhei.ttf"],
+    "Windows": ["C:/Windows/Fonts/msyh.ttc", "C:/Windows/Fonts/simhei.ttf",
+                "C:/Windows/Fonts/simsun.ttc"],
     "Linux": ["/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc",
-              "/usr/share/fonts/truetype/wqy/wqy-microhei.ttc"],
+              "/usr/share/fonts/truetype/noto/NotoSansCJK-Regular.ttc",
+              "/usr/share/fonts/truetype/wqy/wqy-microhei.ttc",
+              "/usr/share/fonts/truetype/wqy/wqy-zenhei.ttc"],
 }
 _INSTALL_HINT = {
     "Darwin": "CJK fonts ship with macOS; if missing, install PingFang/Heiti.",
@@ -74,8 +83,7 @@ def pub_style() -> str:
     cjk = _ensure_cjk_font()
     plt.rcParams.update({
         "font.family": "sans-serif",
-        "font.sans-serif": [cjk, "PingFang SC", "Heiti SC", "Microsoft YaHei",
-                            "Noto Sans CJK SC", "Arial Unicode MS", "DejaVu Sans"],
+        "font.sans-serif": [cjk, *_CJK_CANDIDATES, *_CJK_FALLBACKS, "DejaVu Sans"],
         "axes.unicode_minus": False,
         "figure.dpi": 150, "savefig.dpi": 200,
         "figure.constrained_layout.use": True,
@@ -107,14 +115,25 @@ def show_fig(fig, dpi: int = 200):
     display(Image(data=buf.getvalue()))
 
 
-def assert_no_glyph_warnings(fig):
-    """Quality gate: fail loudly on missing-glyph/font-fallback warnings."""
+def assert_no_glyph_warnings(fig, *, strict: bool | None = None):
+    """Quality gate: fail loudly on missing-glyph/font-fallback warnings.
+
+    Set strict=False or R2N_ALLOW_MISSING_CJK=1 on bare headless environments
+    without CJK fonts to warn instead of aborting execution.
+    """
+    if strict is None:
+        strict = os.environ.get("R2N_ALLOW_MISSING_CJK", "0") != "1"
     with warnings.catch_warnings(record=True) as caught:
         warnings.simplefilter("always")
         fig.canvas.draw()
     bad = [str(w.message) for w in caught
            if "Glyph" in str(w.message) or "findfont" in str(w.message)]
-    assert not bad, f"Missing glyph / font fallback warnings: {bad}"
+    if bad:
+        hint = _INSTALL_HINT.get(platform.system(), "")
+        msg = f"Missing glyph / font fallback warnings: {bad}" + (f" ({hint})" if hint else "")
+        if strict:
+            raise AssertionError(msg)
+        warnings.warn(msg)
 
 
 # --- Venue figure-size bundles for paper export -----------------------------

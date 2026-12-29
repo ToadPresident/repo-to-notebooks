@@ -30,6 +30,17 @@ PLATFORM_PATTERNS = {
 }
 ENCODING_RE = re.compile(r"\bopen\(|\.read_text\(\s*\)")
 GLYPH_RE = re.compile(r"Glyph|findfont")
+FONT_NOTICE = "Matplotlib is building the font cache; this may take a moment."
+_CJK_RE = re.compile(r"[\u4e00-\u9fff]")
+_FONT_ASSERT_RE = re.compile(r"glyph|findfont|font|字体|字形", re.I)
+_CJK_DISCLOSURE_RE = re.compile(
+    r"字体|字形|fonts-noto-cjk|cjk|noto\s*sans|pingfang|yahei|simhei|heiti|hiragino|wqy|wenquanyi|system\s+font",
+    re.I,
+)
+_PLOT_RENDER_RE = re.compile(
+    r"\b(?:subplots|figure|plot|scatter|bar|barh|hist|imshow|savefig|show|draw)\s*\(|show_fig\(|_show_checked\("
+)
+_FENCED_BLOCK_RE = re.compile(r"```.*?```|~~~.*?~~~", re.S)
 DIST_TO_IMPORT = {
     "scikit-learn": "sklearn",
     "pillow": "PIL",
@@ -37,6 +48,14 @@ DIST_TO_IMPORT = {
     "beautifulsoup4": "bs4",
     "opencv-python": "cv2",
     "python-dateutil": "dateutil",
+}
+IMPORT_TO_PROSE_NAMES: dict[str, tuple[str, ...]] = {
+    "sklearn": ("sklearn", "scikit-learn"),
+    "PIL": ("pil", "pillow"),
+    "yaml": ("yaml", "pyyaml"),
+    "bs4": ("bs4", "beautifulsoup", "beautifulsoup4"),
+    "cv2": ("cv2", "opencv", "opencv-python"),
+    "dateutil": ("dateutil", "python-dateutil"),
 }
 
 
@@ -60,6 +79,137 @@ def cell_texts(cell):
         if o.get("output_type") == "error":
             texts.append("ERROR:" + o.get("ename", "") + ":" + o.get("evalue", ""))
     return texts
+
+
+def _unexpected_stderr(cell) -> list[str]:
+    """Return non-empty stderr lines other than the benign Matplotlib font-cache notice."""
+    lines: list[str] = []
+    for o in cell.get("outputs", []):
+        if o.get("output_type") == "stream" and o.get("name") == "stderr":
+            raw = o.get("text", "")
+            if isinstance(raw, list):
+                raw = "".join(raw)
+            for ln in str(raw).splitlines():
+                stripped = ln.strip()
+                if stripped and stripped != FONT_NOTICE:
+                    lines.append(stripped)
+    return lines
+
+
+def _stmt_has_font_fail(node: ast.AST) -> bool:
+    """True if an Assert or Raise statement enforces a font/glyph check."""
+    if not isinstance(node, (ast.Assert, ast.Raise)):
+        return False
+    return bool(_FONT_ASSERT_RE.search(ast.unparse(node)))
+
+
+def _top_level_font_fails(tree: ast.Module) -> bool:
+    """Detect top-level (outside def/class) font/glyph assertions or raises."""
+    def _scan(stmts: list[ast.stmt]) -> bool:
+        for stmt in stmts:
+            if isinstance(stmt, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+                continue
+            if _stmt_has_font_fail(stmt):
+                return True
+            for attr in ("body", "orelse", "finalbody"):
+                sub = getattr(stmt, attr, None)
+                if isinstance(sub, list) and _scan(sub):
+                    return True
+            if isinstance(stmt, ast.Try):
+                for h in stmt.handlers:
+                    if _scan(h.body):
+                        return True
+        return False
+
+    return _scan(tree.body)
+
+
+def _cell_has_cjk_str(tree: ast.Module) -> bool:
+    """True if any string literal in a code cell contains CJK characters."""
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Constant) and isinstance(node.value, str):
+            if _CJK_RE.search(node.value):
+                return True
+    return False
+
+
+def _detect_locale(code_cells: list[tuple[int, object]]) -> str | None:
+    for _, cell in code_cells:
+        if cell.metadata.get("r2n", {}).get("role") == "locale":
+            m = re.search(r"""LANG\s*=\s*['"]([a-z]{2})['"]""", cell.source)
+            if m:
+                return m.group(1)
+    return None
+
+
+def _check_prose_dep_contradictions(
+    md_cells: list[tuple[int, object]], third_party_imports: set[str]
+) -> list[str]:
+    """Flag Markdown claiming an unconditionally imported package is optional/skippable."""
+    problems: list[str] = []
+    if not third_party_imports:
+        return problems
+    for idx, cell in md_cells:
+        prose = _FENCED_BLOCK_RE.sub(" ", cell.source)
+        for seg in re.split(r"[\n。！？!?;；]", prose):
+            seg_clean = seg.strip()
+            if not seg_clean or "colab" in seg_clean.lower():
+                continue
+            for imp in sorted(third_party_imports):
+                names = IMPORT_TO_PROSE_NAMES.get(imp, (imp,))
+                pkg_re = r"(?:`?" + "|".join(re.escape(n) for n in names) + r"`?)"
+                # Guard ASCII word boundaries around package names
+                pkg_pat = r"(?<![A-Za-z0-9_])" + pkg_re + r"(?![A-Za-z0-9_])"
+                if not re.search(pkg_pat, seg_clean, re.I):
+                    continue
+                if re.search(r"\bnot\s+optional\b|非可选", seg_clean, re.I):
+                    continue
+                zh_opt = (
+                    re.search(
+                        r"(?:若不安装|不安装|如果不安装|若无|如果没有|没有|缺少)\s*"
+                        + pkg_pat
+                        + r".*?(?:可跳过|跳过|仍可|不影响|照常|继续)",
+                        seg_clean,
+                        re.I,
+                    )
+                    or re.search(
+                        pkg_pat + r"[^，,]{0,16}(?:是可选|为可选|可选依赖|非必需|非必须|可跳过)",
+                        seg_clean,
+                        re.I,
+                    )
+                    or re.search(
+                        r"(?:可选依赖|可选包|非必需|可跳过)[^，,]{0,16}" + pkg_pat,
+                        seg_clean,
+                        re.I,
+                    )
+                )
+                en_opt = (
+                    re.search(
+                        r"\b(?:without|if\s+missing|if\s+not\s+installed)\b[^,.;]{0,25}"
+                        + pkg_pat
+                        + r".*?\b(?:skip|still\s+run|optional|continue|omit)\b",
+                        seg_clean,
+                        re.I,
+                    )
+                    or re.search(
+                        pkg_pat + r"\s+(?:is\s+)?(?:optional|not\s+required|not\s+needed)\b",
+                        seg_clean,
+                        re.I,
+                    )
+                    or re.search(
+                        r"\boptional\s+(?:dependency|dependencies|package|packages|plot|plotting)\b[^.;]{0,30}"
+                        + pkg_pat,
+                        seg_clean,
+                        re.I,
+                    )
+                )
+                if zh_opt or en_opt:
+                    problems.append(
+                        f"cell [{idx}] dependency contradiction: prose describes '{imp}' as optional/skippable, "
+                        "but code imports it unconditionally"
+                    )
+                    break
+    return problems
 
 
 def _qualified(node: ast.AST, aliases: dict[str, set[str]]) -> set[str]:
@@ -230,10 +380,14 @@ def audit_book(nb, path: str, *, declared_deps: list[str] | None = None) -> bool
         problems.append(f"nbformat.validate failed: {e}")
 
     code_cells = [(i, c) for i, c in enumerate(nb.cells) if c.cell_type == "code"]
+    md_cells = [(i, c) for i, c in enumerate(nb.cells) if c.cell_type == "markdown"]
     n_images = 0
     guarded_subprocess = 0
     processes = ProcessCheck()
     first_guard = False
+    seen_plot_render = False
+    has_font_gate = False
+    has_cjk_code = False
     if not code_cells:
         problems.append("no executable cells")
     for i, c in code_cells:
@@ -247,15 +401,37 @@ def audit_book(nb, path: str, *, declared_deps: list[str] | None = None) -> bool
                 )
             if "image/png" in o.get("data", {}):
                 n_images += 1
+        has_glyph_out = False
         for t in cell_texts(c):
             if GLYPH_RE.search(t):
                 problems.append(f"cell [{i}] glyph/findfont warning in output")
+                has_glyph_out = True
+        if not has_glyph_out:
+            stderr_lines = _unexpected_stderr(c)
+            if stderr_lines:
+                problems.append(f"cell [{i}] unexpected stderr output: {stderr_lines[0][:120]}")
         processes.lines.clear()
         processes.allowed = processes.has_guard = False
+        tree = None
         try:
-            processes.visit(ast.parse(src))
+            tree = ast.parse(src)
+            processes.visit(tree)
         except SyntaxError as exc:
             problems.append(f"cell [{i}] cannot check Python at line {exc.lineno}: {exc.msg}")
+        if tree is not None:
+            if _PLOT_RENDER_RE.search(src):
+                seen_plot_render = True
+            if _top_level_font_fails(tree) and not seen_plot_render:
+                problems.append(
+                    f"cell [{i}] top-level font/glyph assertion before plotting blocks non-plotting usage "
+                    "(check glyphs inside figure rendering instead)"
+                )
+            if "assert_no_glyph_warnings(" in src or any(
+                _stmt_has_font_fail(node) for node in ast.walk(tree)
+            ):
+                has_font_gate = True
+            if _cell_has_cjk_str(tree):
+                has_cjk_code = True
         if i == code_cells[0][0]:
             first_guard = processes.has_guard
         elif processes.allowed:
@@ -276,6 +452,20 @@ def audit_book(nb, path: str, *, declared_deps: list[str] | None = None) -> bool
     head = nb.cells[0].source if nb.cells else ""
     if "COLAB_URL_PLACEHOLDER" not in head and "colab.research.google.com" not in head:
         notes.append("no Colab badge/placeholder in header")
+
+    locale = _detect_locale(code_cells)
+    needs_cjk_disclosure = has_font_gate and (
+        locale == "zh" or (locale is None and has_cjk_code)
+    )
+    if needs_cjk_disclosure:
+        md_all = "\n".join(c.source for _, c in md_cells)
+        if not _CJK_DISCLOSURE_RE.search(md_all):
+            problems.append(
+                "undeclared system CJK font dependency: notebook enforces a font/glyph gate on CJK text "
+                "without documenting the CJK font prerequisite in Markdown (e.g. fonts-noto-cjk on Linux)"
+            )
+
+    problems.extend(_check_prose_dep_contradictions(md_cells, processes.third_party_imports))
 
     meta_deps = nb.metadata.get("r2n_deps")
     req_list: list[str] | None = None

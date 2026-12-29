@@ -31,15 +31,17 @@ Run `scripts/audit_notebook.py <notebooks…>`; fix all hits before delivery. Bu
 Candidate order (runtime picks the first registered):
 
 ```
-PingFang SC, Heiti SC            # macOS
-Microsoft YaHei                  # Windows
-Noto Sans CJK SC, Source Han Sans SC, WenQuanYi Micro Hei   # Linux
-Arial Unicode MS                 # broad fallback
-DejaVu Sans                      # last resort (CJK will fail → quality gate fires)
+PingFang SC, Heiti SC, Hiragino Sans GB, STHeiti            # macOS
+Microsoft YaHei, SimHei                                     # Windows
+Noto Sans CJK SC, Noto Sans SC, Source Han Sans SC, WenQuanYi Micro Hei, WenQuanYi Zen Hei  # Linux
+Arial Unicode MS                                            # broad fallback
+DejaVu Sans                                                 # last resort (CJK will fail → quality gate fires)
 ```
 
-- If no candidate is registered, try platform font-file paths via `font_manager.addfont` (macOS `/System/Library/Fonts/PingFang.ttc`; Windows `C:/Windows/Fonts/msyh.ttc`; Linux `/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc`, wqy paths).
-- If still none: emit a **per-OS install hint** (warning) and let `assert_no_glyph_warnings` fail the figure cell — no silent tofu boxes.
+- If no candidate is registered, try platform font-file paths via `font_manager.addfont` (macOS `/System/Library/Fonts/PingFang.ttc`; Windows `C:/Windows/Fonts/msyh.ttc`, `simhei.ttf`, `simsun.ttc`; Linux `/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc`, `/usr/share/fonts/truetype/noto/NotoSansCJK-Regular.ttc`, wqy paths).
+- If still none: emit a **per-OS install hint** (warning) and let `assert_no_glyph_warnings(fig)` fail the **figure cell** during builds — no silent tofu boxes. Readers on bare headless machines without CJK fonts can set `R2N_ALLOW_MISSING_CJK=1` (or `strict=False`) to degrade to a warning.
+- **Never put a top-level font/glyph `assert` or `raise` before core computation cells** — importing or running algorithm functions must not crash just because a plotting font is absent.
+- **Always declare the system CJK font prerequisite in Markdown** (e.g., macOS/Windows built-in CJK fonts; `sudo apt-get install fonts-noto-cjk` on Linux) whenever a CJK notebook enforces a glyph/font gate — `scripts/audit_notebook.py` fails otherwise.
 - `axes.unicode_minus = False` (CJK fonts often lack U+2212).
 - Colab installs `fonts-noto-cjk` in the guard cell, then `addfont`.
 - Use `assets/plot_style.py` as the shared helper; embed it identically in every volume.
@@ -50,7 +52,7 @@ DejaVu Sans                      # last resort (CJK will fail → quality gate f
 - dpi ≥ 150, recommend 200; `constrained_layout`; single-column ≤ 7 in, double ≤ 10 in.
 - Axis labels with units; frameless legends that never cover data; top/right spines off; light grid below data.
 - Key numbers annotated directly (≥ 8 pt); titles left-aligned 11–12 pt.
-- **Non-color redundancy** for every color encoding (markers/hatch/direct labels); removed/negative items use black ×/hatch, not color alone.
+- **Non-color redundancy & honest comparison scales**: every color encoding pairs with markers/hatch/direct labels (removed/negative items use black ×/hatch, not color alone); when comparing shapes or scales across panels, match axis limits (or annotate explicit scales) and verify caption/legend wording against the actual `color`/`linestyle` arguments.
 - Embed via `fig.savefig(BytesIO, format="png", dpi=200)` + `display(Image(...))` — backend-independent, uniform dpi.
 - Quality gate: `assert_no_glyph_warnings(fig)` before display; zero Glyph/findfont warnings in the whole run.
 

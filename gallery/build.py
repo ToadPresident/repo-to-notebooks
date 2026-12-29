@@ -886,7 +886,9 @@ def generate(root, out):
                 info = (
                     say("源码依据与运行环境", "Source & environment")
                     + f" · [{repo} @ {rev_label}]({link})"
-                    + f" · Python 3.11+, IPython, {deps}\n\n"
+                    + f" · Python 3.11+, IPython, {deps}"
+                    + say("，系统需具备中文字体（Linux 可安装 `fonts-noto-cjk`）", "")
+                    + "\n\n"
                     + say(
                         f"内嵌最小核心定义（`{', '.join(files)}`），合并到同一命名空间，支持完全离线运行。",
                         f"Minimal core definitions (`{', '.join(files)}`) embedded verbatim for offline runs.",
@@ -909,7 +911,9 @@ def generate(root, out):
                 info = (
                     say("源码依据与运行环境", "Source & environment")
                     + f" · [{repo} @ {rev_label}]({link})"
-                    + f" · Python 3.11+, IPython, {deps}\n\n"
+                    + f" · Python 3.11+, IPython, {deps}"
+                    + say("，系统需具备中文字体（Linux 可安装 `fonts-noto-cjk`）", "")
+                    + "\n\n"
                     + say(
                         f"直接导入已安装的 `{pkg_label}` 库（Colab 环境下首格自动确保指定版本），避免冗长源码墙。",
                         f"Imports the installed `{pkg_label}` library directly (Colab setup cell ensures the pinned version automatically).",

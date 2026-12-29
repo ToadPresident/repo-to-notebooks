@@ -15,7 +15,7 @@ Use this workflow for multi-volume courses, connected pipelines, or paper compan
 | 6 Platform + Colab | audit + replay report | static audit, cold replay, and saved-output comparison pass |
 | 7 Package | share bundle (when requested) | README + verified snapshot + hash manifest + publishing channel |
 
-Phases are sequential for a single executor. Phase 3 volumes are independent — build them in any order. Scale paperwork to the task: a 3-volume teaching suite needs a concise fact table and real stage hand-off, not a 30-page spec; a published paper companion benefits from full Phase 1–7 rigor and computed Markdown (`claims.py`).
+Phases are sequential for a single executor. Phase 3 volumes are independent — build them in any order. **Scale scaffolding to the suite size**: for a small single-language course (2–4 volumes), use **one lightweight script (or direct notebook authoring + `scripts/lesson.py`)** and keep the fact baseline as a concise in-context table — do **not** split into 4–5 builder modules (`common.py`, `builder_00..02.py`, `build_all.py`) or create standalone `baseline.md` / scratch dump files. Reserve per-volume builders, standalone `baseline.md`, and computed Markdown (`claims.py`) for large (5+ volumes), maintained, or bilingual paper companions.
 
 ---
 
@@ -26,7 +26,7 @@ Inventory the repo's method modules. Split into volumes by **coherent method + i
 1. One volume per module that has its own research question, inputs, and experiments (typical suite: 3–7 volumes).
 2. One overview volume (`00`) — thin, integrative, built **last** from the finalized volumes.
 3. Each volume must run standalone: embedded data, embedded code slices, no cross-volume imports.
-4. Volumes must not share mutable files; one builder script per volume.
+4. Volumes must not share mutable files; use **one combined script or direct authoring** for 2–4 single-language volumes, and separate per-volume builders only for large/bilingual maintained suites.
 5. Design the reading order: entry point (00) vs deep dives; note which volumes use which materials.
 
 Deliverable — plan table:
@@ -125,7 +125,7 @@ Record the verdict and the acceptance battery. Diminishing returns are real: rou
 
 - **Static audit** of every code cell: POSIX-only imports, shell magics, fork, subprocess outside a Colab guard, hardcoded paths, device hardcoding, `open()`/`read_text()` without `encoding='utf-8'` (Windows GBK breaks UTF-8 sources), version-sensitive APIs.
 - **CPU default** with explicit numeric tolerances; optional accelerator toggle (CUDA/MPS) with a float-tolerance note; single-thread + fixed seeds for reproducibility.
-- **Cross-platform CJK font chain** with runtime selection, per-OS install hints, fail-fast glyph assertion.
+- **Cross-platform CJK font chain** with runtime selection, per-OS install hints, and glyph assertion inside figure rendering (never as a top-level assertion before core computation cells; declare the system CJK font prerequisite in Markdown whenever a CJK glyph gate is enforced).
 - **Publication figures**: colorblind-safe palette, consistent semantic colors across volumes, units on axes, dpi ≥ 150 (200 recommended), non-color redundancy, numbered captions.
 - **Colab**: first code cell is a guarded setup (`if "google.colab" in sys.modules`: pip missing deps, install CJK fonts); badge placeholder in header; saved outputs readable on open; runtime otherwise offline.
 - **Dependency matrix** + per-OS install instructions (incl. CUDA wheels) in each volume's experimental-setup section.

@@ -69,8 +69,8 @@ Plain prompts—especially on fast/lightweight models—consistently fail in fiv
 |---|---|
 | **Wrong line numbers, defaults, or misattributed symbols** | `scripts/scout.py` extracts exact `file:start-end` & verbatim defaults (including `__init__` when querying a class); `verify_notebooks.py --repo / --module --require-sources` strictly validates `.py:line`, full containment of ranges, and exact `Class.method` qualnames against the real AST |
 | **"Try it" exercises that crash when readers change the parameter** | **Full-notebook exercise mutation testing**: `exercise(..., try_values=[...])` mutates top-level parameters via AST and re-executes the entire notebook in a clean kernel—hardcoded assertions in the exercise *or* downstream cells fail loudly |
-| **Dependency contradictions or broken local-checkout imports** | Clean-room cold replay in an empty directory (`verify_notebooks.py --cold`), plus AST third-party import inventory checked against declared required/optional dependencies (`metadata.r2n_deps` or `--declared-deps`) |
-| **Colab / Windows / CJK plotting glitches** | AST-checked Colab guard (tracks import & rebinding aliases), Windows shell glob support, UTF-8 checks, and CJK font chain + fail-fast glyph gate (`assets/plot_style.py`) |
+| **Dependency contradictions or broken local-checkout imports** | Clean-room cold replay in an empty directory (`verify_notebooks.py --cold`), unexpected `stderr` rejection, prose optionality contradiction checks, and AST third-party import verification against `metadata.r2n_deps` / `--declared-deps` |
+| **Colab / Windows / CJK plotting glitches** | AST-checked Colab guard (tracks import & rebinding aliases), Windows shell glob support, UTF-8 checks, non-blocking CJK font chain + glyph gate (`assets/plot_style.py`), and automatic CJK font prerequisite disclosure checks |
 | **Silent prose-vs-code drift in maintained or bilingual notebooks** | Optional **Computed Markdown** (`claims.py`) binds summaries, tables, and comparisons (`higher / lower / equal`) to executed scalars, plus bilingual AST parity |
 
 ---
