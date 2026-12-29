@@ -18,22 +18,28 @@ import nbformat
 
 if __package__:
     from .audit_notebook import audit_book
+    from .check_sources import check_sources
     from .claims import check_claims
     from .notebook_checks import (
         check_pair,
         compare_outputs,
         execute_clean,
         timing_pattern,
+        verify_exercises,
     )
+    from .scout import resolve_module_root
 else:
     from audit_notebook import audit_book
+    from check_sources import check_sources
     from claims import check_claims
     from notebook_checks import (
         check_pair,
         compare_outputs,
         execute_clean,
         timing_pattern,
+        verify_exercises,
     )
+    from scout import resolve_module_root
 
 
 def snapshot(root, files, manifest=None):
@@ -126,6 +132,8 @@ def verify(
     allow_unbound=False,
     normalize_volatile=True,
     dump_images=None,
+    require_exercises=False,
+    source_root=None,
 ):
     if bundle and bundle.exists():
         raise FileExistsError(f"refusing to replace {bundle}")
@@ -173,6 +181,21 @@ def verify(
                 )
         except ValueError as exc:
             raise ValueError(f"{name}: replay PASS | comparison FAIL | {exc}") from exc
+        tested = verify_exercises(
+            book, timeout=timeout, cold=False, required=require_exercises
+        )
+        if tested:
+            total_muts = sum(n for _, n in tested)
+            print(
+                f"{name}: {len(tested)} exercise cell(s) ({total_muts} parameter mutation(s)) PASS"
+            )
+        if source_root is not None:
+            src_problems, src_verified = check_sources(book, Path(source_root))
+            if src_problems:
+                raise ValueError(
+                    f"{name}: source citation FAIL | " + "; ".join(src_problems)
+                )
+            print(f"{name}: {len(src_verified)} source citation(s) PASS")
         if dump_images is not None:
             n_img = _dump_images(fresh, name, Path(dump_images))
             print(f"{name}: dumped {n_img} image(s) to {dump_images}")
@@ -220,6 +243,21 @@ def main():
         type=Path,
         help="extract verified PNG/JPEG outputs into this directory for visual inspection",
     )
+    cli.add_argument(
+        "--require-exercises",
+        action="store_true",
+        help="require at least one mutation-tested exercise cell",
+    )
+    src_group = cli.add_mutually_exclusive_group()
+    src_group.add_argument(
+        "--repo",
+        type=Path,
+        help="verify explicit .py source citations in Markdown against this repository",
+    )
+    src_group.add_argument(
+        "--module",
+        help="verify explicit .py source citations in Markdown against an installed Python module",
+    )
     prose = cli.add_mutually_exclusive_group()
     prose.add_argument(
         "--require-claims",
@@ -256,6 +294,13 @@ def main():
             "PNG/JPEG comparison:",
             "exact" if args.strict_images or args.bundle else "presence and type",
         )
+        source_root = None
+        if args.repo:
+            source_root = args.repo.resolve()
+            if not source_root.exists():
+                raise ValueError(f"repo path not found: {source_root}")
+        elif args.module:
+            source_root, _ = resolve_module_root(args.module)
         verify(
             entries,
             bundle=args.bundle,
@@ -267,6 +312,8 @@ def main():
             allow_unbound=args.allow_unbound,
             normalize_volatile=not args.exact_volatile,
             dump_images=args.dump_images,
+            require_exercises=args.require_exercises,
+            source_root=source_root,
         )
     except (
         OSError,

@@ -1,6 +1,6 @@
 """Starter for scripts/lesson.py. Replace the toy example with your source and data."""
 
-from claims import claim, evidence
+from claims import claim, evidence, exercise
 from nbformat.v4 import new_code_cell as code
 from nbformat.v4 import new_markdown_cell as md
 
@@ -26,11 +26,12 @@ cells = [
         "A set keeps one copy of each value. Change `extra` below from `5` (duplicate) "
         "to `9` (new value) and re-run to verify the invariant."
     ),
-    code(
+    exercise(
         "extra = 5\n"
         "ys = xs + [extra]\n"
         "expected_unique = len(set(xs)) + int(extra not in xs)\n"
         "assert len(ys) == len(xs) + 1 and len(set(ys)) == expected_unique\n"
-        "print(f'extra={extra}: total={len(ys)}, distinct={len(set(ys))}')"
+        "print(f'extra={extra}: total={len(ys)}, distinct={len(set(ys))}')",
+        try_values=[{"extra": 9}, {"extra": 3}],
     ),
 ]

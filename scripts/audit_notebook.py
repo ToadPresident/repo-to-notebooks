@@ -88,6 +88,16 @@ class ProcessCheck(ast.NodeVisitor):
         self.has_guard = False
         self.lines: set[int] = set()
         self.allowed = False
+        self.third_party_imports: set[str] = set()
+
+    def _record_import(self, root_mod: str):
+        if (
+            not self.guarded
+            and root_mod
+            and root_mod not in sys.stdlib_module_names
+            and root_mod not in ("builtins", "IPython")
+        ):
+            self.third_party_imports.add(root_mod)
 
     def _assign(self, target: ast.AST, value: ast.AST):
         if isinstance(target, ast.Name):
@@ -105,9 +115,12 @@ class ProcessCheck(ast.NodeVisitor):
     def visit_Import(self, node: ast.Import):
         for alias in node.names:
             root = alias.name.split(".")[0]
+            self._record_import(root)
             self.aliases[alias.asname or root] = {alias.name if alias.asname else root}
 
     def visit_ImportFrom(self, node: ast.ImportFrom):
+        if node.level == 0 and node.module:
+            self._record_import(node.module.split(".")[0])
         for alias in node.names:
             if alias.name == "*" and node.module in ("os", "subprocess"):
                 self.lines.add(node.lineno)
@@ -253,9 +266,10 @@ def audit_book(nb, path: str) -> bool:
     for n in notes:
         print(f"  note  {n}")
     if not problems:
+        deps = ", ".join(sorted(processes.third_party_imports)) or "stdlib-only"
         print(
             "  PASS  (0 errors, 0 glyph warnings, 0 platform hits"
-            f"; guarded subprocess cells: {guarded_subprocess})"
+            f"; guarded subprocess cells: {guarded_subprocess}; imports: {deps})"
         )
     return not problems
 

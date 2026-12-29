@@ -21,9 +21,11 @@ jobs:
       - name: Install CJK font on Linux for Chinese chart rendering
         if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends fonts-noto-cjk
-      - run: python -m pip install nbformat nbclient ipykernel matplotlib numpy packaging==24.2
+      - run: python -m pip install nbformat nbclient ipykernel matplotlib numpy packaging==24.2 scikit-learn==1.6.1
       - run: python -m unittest discover -s tests -v
       - run: python scripts/audit_notebook.py examples/notebooks/*.ipynb gallery/notebooks/*.ipynb
+      - run: python scripts/check_sources.py --module packaging gallery/notebooks/packaging.*.ipynb
+      - run: python scripts/check_sources.py --module sklearn gallery/notebooks/sklearn_scaler.*.ipynb
       - run: python examples/check_parity.py
       - run: python examples/check_chain.py
       - run: python examples/check_anonymity.py
@@ -46,7 +48,7 @@ jobs:
           path: upstream/C/source
           persist-credentials: false
       - run: python -m tests.real_projects upstream
-      - name: Rebuild and verify the six gallery lessons
+      - name: Rebuild and verify the eight gallery lessons
         run: |
           python -m gallery.build upstream regenerated
-          python -c "from pathlib import Path; from scripts.verify_notebooks import verify; verify({p.name:p.read_bytes() for p in Path('regenerated').glob('*.ipynb')}, cold=True, require_claims=True, strict_images=True)"
+          python -c "from pathlib import Path; from scripts.verify_notebooks import verify; verify({p.name:p.read_bytes() for p in Path('regenerated').glob('*.ipynb')}, cold=True, require_claims=True, require_exercises=True, strict_images=True)"

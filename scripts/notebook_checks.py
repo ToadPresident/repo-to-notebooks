@@ -204,6 +204,81 @@ def _catalog(source):
     return shape
 
 
+def _replace_ast_span(lines: list[str], node: ast.AST, replacement: str) -> str:
+    start_row, start_col = node.lineno - 1, node.col_offset
+    end_row, end_col = node.end_lineno - 1, node.end_col_offset
+    prefix = lines[start_row][:start_col]
+    suffix = lines[end_row][end_col:]
+    new_lines = lines[:start_row] + [prefix + replacement + suffix] + lines[end_row + 1 :]
+    return "\n".join(new_lines)
+
+
+def mutate_assignments(source: str, overrides: dict) -> str:
+    """Replace top-level scalar/literal variable assignments in an exercise cell via AST."""
+    if not isinstance(overrides, dict) or not overrides:
+        raise ValueError("exercise mutation overrides must be a nonempty dict")
+    tree = ast.parse(source)
+    targets: dict[str, ast.AST] = {}
+    for stmt in tree.body:
+        if (
+            isinstance(stmt, ast.Assign)
+            and len(stmt.targets) == 1
+            and isinstance(stmt.targets[0], ast.Name)
+        ):
+            targets.setdefault(stmt.targets[0].id, stmt.value)
+        elif (
+            isinstance(stmt, ast.AnnAssign)
+            and isinstance(stmt.target, ast.Name)
+            and stmt.value is not None
+        ):
+            targets.setdefault(stmt.target.id, stmt.value)
+    missing = [name for name in overrides if name not in targets]
+    if missing:
+        raise ValueError(
+            f"exercise parameter(s) not assigned at top level: {', '.join(missing)}"
+        )
+    # Apply edits from bottom to top so earlier spans stay valid.
+    edits = sorted(
+        [(targets[name], repr(val)) for name, val in overrides.items()],
+        key=lambda item: (item[0].lineno, item[0].col_offset),
+        reverse=True,
+    )
+    updated = source
+    for node, repl in edits:
+        updated = _replace_ast_span(updated.splitlines(), node, repl)
+    ast.parse(updated)
+    return updated
+
+
+def verify_exercises(book, *, timeout=600, cold=False, required=False) -> list[tuple[int, int]]:
+    """Run every declared exercise mutation in a clean kernel to catch hardcoded assertions."""
+    found: list[tuple[int, int]] = []
+    for i, cell in enumerate(book.cells):
+        meta = cell.metadata.get("r2n", {})
+        if meta.get("role") != "exercise":
+            continue
+        if cell.cell_type != "code":
+            raise ValueError(f"cell [{i}] exercise role must be on a code cell")
+        specs = meta.get("try")
+        if not isinstance(specs, list) or not specs:
+            raise ValueError(f"cell [{i}] exercise cell missing nonempty metadata.r2n.try list")
+        for idx, overrides in enumerate(specs, 1):
+            mutated_src = mutate_assignments(cell.source, overrides)
+            sub = copy.deepcopy(book)
+            sub.cells = sub.cells[: i + 1]
+            sub.cells[i].source = mutated_src
+            try:
+                execute_clean(sub, timeout=timeout, cold=cold)
+            except Exception as exc:
+                raise ValueError(
+                    f"cell [{i}] exercise mutation #{idx} ({overrides}) failed: {str(exc)[-800:]}"
+                ) from exc
+        found.append((i, len(specs)))
+    if required and not found:
+        raise ValueError("no exercise cell with metadata.r2n.role == 'exercise' found")
+    return found
+
+
 def check_pair(zh, en):
     """Allow only literal locale/catalog differences. Keep method and data code shared."""
     if len(zh.cells) != len(en.cells):
@@ -230,6 +305,8 @@ def check_pair(zh, en):
                 raise ValueError(f"cell [{i}] translated source slice")
         elif ast.dump(ast.parse(a.source)) != ast.dump(ast.parse(b.source)):
             raise ValueError(f"cell [{i}] bilingual computation differs")
+        if role == "exercise" and a.metadata.get("r2n", {}).get("try") != b.metadata.get("r2n", {}).get("try"):
+            raise ValueError(f"cell [{i}] bilingual exercise mutations differ")
         if role in ("result", "evidence") and outputs(a) != outputs(b):
             raise ValueError(f"cell [{i}] bilingual results differ")
     if not (selectors or catalogs):

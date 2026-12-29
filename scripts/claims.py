@@ -21,6 +21,22 @@ def claim(template, *, lang="en"):
     )
 
 
+def exercise(source, *, try_values):
+    """Mark an interactive reader exercise cell with parameter edits that must stay green."""
+    if not isinstance(try_values, list) or not try_values:
+        raise ValueError("exercise requires a nonempty list of parameter-override dicts")
+    for spec in try_values:
+        if not isinstance(spec, dict) or not spec:
+            raise ValueError("each try_values entry must be a nonempty dict")
+        for key in spec:
+            if not isinstance(key, str) or not key.isidentifier():
+                raise ValueError(f"invalid exercise parameter name: {key!r}")
+    return nb.v4.new_code_cell(
+        source,
+        metadata={"r2n": {"role": "exercise", "try": try_values}},
+    )
+
+
 def evidence(expression):
     """Make a self-contained cell that publishes named JSON scalars computed in the lesson."""
     return nb.v4.new_code_cell(
